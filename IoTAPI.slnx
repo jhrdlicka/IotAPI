@@ -1,3 +1,3 @@
 <Solution>
-  <Project Path="IoTAPI.csproj" />
+  <Project Path="src/IoTAPI/IoTAPI.csproj" />
 </Solution>
