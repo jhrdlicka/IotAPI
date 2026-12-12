@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
+using System;
 using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
@@ -21,7 +22,12 @@ namespace currentweather.Controllers
         {
             _redirectUrl = redirectUrl;
 
-            var properties = new AuthenticationProperties { RedirectUri = Url.Action("GoogleResponse") };
+            var properties = new AuthenticationProperties
+            {
+                RedirectUri = Url.Action("GoogleResponse"),
+                IsPersistent = true,
+                ExpiresUtc = DateTimeOffset.UtcNow.AddDays(30)
+            };
             return Challenge(properties, GoogleDefaults.AuthenticationScheme);
         }
 
@@ -29,6 +35,15 @@ namespace currentweather.Controllers
         public IActionResult accessdenied()
         {
             return Unauthorized();
+        }
+
+        [Route("google-logout")]
+        public async Task<IActionResult> GoogleLogout(string redirectUrl = null)
+        {
+            await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            if (!string.IsNullOrEmpty(redirectUrl))
+                return Redirect(redirectUrl);
+            return Ok();
         }
 
         [Route("google-response")]

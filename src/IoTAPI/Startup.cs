@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -33,7 +34,7 @@ namespace currentweather
         {            
             services.Configure<CookiePolicyOptions>(options =>
             {
-                options.CheckConsentNeeded = context => true;
+                options.CheckConsentNeeded = context => false;
                 options.MinimumSameSitePolicy = SameSiteMode.None;
             });
 
@@ -88,6 +89,21 @@ namespace currentweather
 
                     options.LoginPath = "/account/google-login"; // Must be lowercase
                     options.SlidingExpiration = true;
+                    options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                    options.Events = new Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationEvents
+                    {
+                        OnRedirectToLogin = ctx =>
+                        {
+                            // Return 401 for API requests instead of redirecting to Google login
+                            if (ctx.Request.Path.StartsWithSegments("/api"))
+                            {
+                                ctx.Response.StatusCode = 401;
+                                return System.Threading.Tasks.Task.CompletedTask;
+                            }
+                            ctx.Response.Redirect(ctx.RedirectUri);
+                            return System.Threading.Tasks.Task.CompletedTask;
+                        }
+                    };
                 });
 
             IConfigurationSection googleAuthNSection = Configuration.GetSection("Google");
@@ -105,7 +121,7 @@ namespace currentweather
             services.Configure<CookiePolicyOptions>(options =>
             {
                 // This lambda determines whether user consent for non-essential cookies is needed for a given request.
-                options.CheckConsentNeeded = context => true;
+                options.CheckConsentNeeded = context => false;
                 options.MinimumSameSitePolicy = SameSiteMode.None;
             });
 
