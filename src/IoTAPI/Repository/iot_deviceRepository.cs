@@ -127,6 +127,22 @@ namespace currentweather.Repository
         public async Task<ActionResult<iot_device>> Deleteiot_device(long id)
         {
             var iot_device = await _context.iot_device.FindAsync(id);
+            if (iot_device == null)
+                return null;
+
+            // Detach subdevices from this master device
+            var subdevices = await _context.iot_device.Where(d => d.masterdeviceid == id).ToListAsync();
+            foreach (var subdevice in subdevices)
+            {
+                subdevice.masterdeviceid = null;
+            }
+
+            // Remove dependent tasks explicitly (FK is not configured for cascade)
+            var tasks = await _context.iot_task.Where(t => t.deviceid == id).ToListAsync();
+            if (tasks.Count > 0)
+            {
+                _context.iot_task.RemoveRange(tasks);
+            }
 
             _context.iot_device.Remove(iot_device);
             await _context.SaveChangesAsync();

@@ -142,7 +142,9 @@ namespace currentweather.Services
             var parametersNode = ResolveParametersNode(root, _moduleId);
 
             var boilerStatusCodeRaw = GetDoubleAt(parametersNode, "P4", 16);
-            var boilerStatusCode = NormalizeDiscreteCode(boilerStatusCodeRaw);
+            var boilerStatusCodeFromP4 = NormalizeDiscreteCode(boilerStatusCodeRaw);
+            var boilerStatusText = GetString(parametersNode, "P1") ?? GetString(parametersNode, "P2") ?? GetString(parametersNode, "P3") ?? GetString(parametersNode, "P8");
+
             var boilerTemp = GetDoubleAt(parametersNode, "P4", 0) ?? GetDouble(parametersNode, "P4");
             var returnTemp = GetDoubleAt(parametersNode, "P4", 1) ?? GetDouble(parametersNode, "P5") ?? boilerTemp;
             var dhwTemp = GetDoubleAt(parametersNode, "P4", 2) ?? GetDouble(parametersNode, "P6");
@@ -155,7 +157,8 @@ namespace currentweather.Services
             var burnerPower = GetBurnerPower(parametersNode);
             var fuelLevel = GetDoubleAt(parametersNode, "P4", 8);
 
-            var boilerStatus = MapBoilerStatus(boilerStatusCode) ?? GetString(parametersNode, "P1") ?? GetString(parametersNode, "P2") ?? GetString(parametersNode, "P3") ?? GetString(parametersNode, "P8");
+            var boilerStatus = NormalizeBoilerStatusText(boilerStatusText) ?? MapBoilerStatus(boilerStatusCodeFromP4);
+            var boilerStatusCode = ParseBoilerStatusCode(boilerStatus) ?? boilerStatusCodeFromP4;
             var dhwOperatingMode = MapDhwOperatingMode(dhwOperatingModeCode) ?? dhwOperatingModeCode?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             return new BragerStatus
@@ -417,12 +420,45 @@ namespace currentweather.Services
 
             switch ((int)code.Value)
             {
-                case 0: return "Cleaning";
+                case 0: return "Standby";
                 case 1: return "Work";
                 case 2: return "Damping";
                 case 3: return "Ignition";
-                case 4: return "Standby";
-                default: return code.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                case 4: return "Cleaning";
+                default: return null;
+            }
+        }
+
+        private static string NormalizeBoilerStatusText(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                return null;
+
+            var normalized = value.Trim();
+            switch (normalized.ToLowerInvariant())
+            {
+                case "standby": return "Standby";
+                case "work": return "Work";
+                case "damping": return "Damping";
+                case "ignition": return "Ignition";
+                case "cleaning": return "Cleaning";
+                default: return null;
+            }
+        }
+
+        private static double? ParseBoilerStatusCode(string status)
+        {
+            if (string.IsNullOrWhiteSpace(status))
+                return null;
+
+            switch (status.Trim().ToLowerInvariant())
+            {
+                case "standby": return 0;
+                case "work": return 1;
+                case "damping": return 2;
+                case "ignition": return 3;
+                case "cleaning": return 4;
+                default: return null;
             }
         }
 
@@ -431,7 +467,8 @@ namespace currentweather.Services
             if (!rawCode.HasValue)
                 return null;
 
-            return Math.Truncate(rawCode.Value);
+            var truncated = Math.Truncate(rawCode.Value);
+            return truncated >= 0 && truncated <= 4 ? truncated : (double?)null;
         }
 
         private static string MapDhwOperatingMode(double? code)
