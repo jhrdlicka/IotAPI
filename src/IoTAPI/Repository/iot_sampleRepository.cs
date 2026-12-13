@@ -18,6 +18,7 @@ namespace currentweather.Repository
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
         private Iiot_calendardayRepository _iot_calendardayRepository;
+        private Iiot_deviceRepository _iot_deviceRepository;
 
         public iot_sampleRepository(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
         {
@@ -25,6 +26,7 @@ namespace currentweather.Repository
             _hubContext = hubContext;
             _entity = "iot_sample";
             _iot_calendardayRepository = new iot_calendardayRepository(_context, _hubContext);
+            _iot_deviceRepository = new iot_deviceRepository(_context, _hubContext);
         }
 
         public async Task<ActionResult<IEnumerable<iot_sample>>> Getiot_sample()
@@ -269,9 +271,6 @@ namespace currentweather.Repository
             _context.iot_sample.Add(iot_sample);
             await _context.SaveChangesAsync();
 
-            iot_sample.device = null;
-            iot_sample.calendarday = null;
-
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, iot_sample.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
             await _hubContext.Clients.All.SendAsync(lMsg.entity, lJson);
@@ -281,14 +280,11 @@ namespace currentweather.Repository
         }
 
 
-        public async Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample)
+        public async Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample, bool pCreateIfNotExists = false)
         {
-            // find device
-            if (pDeviceCode == null)
-                return null;
-                //return NotFound();
-
-            var iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
+            // find device via repository
+            var iot_device_result = await _iot_deviceRepository.Getiot_device_getorcreatebycode(pDeviceCode, pCreateIfNotExists);
+            var iot_device = iot_device_result.Value;
 
             if (iot_device == null)
                 return null;
@@ -300,8 +296,6 @@ namespace currentweather.Repository
                 if (iot_sample.deviceid != iot_device.id)
                     throw new ArgumentException("Provided object does not fit the ID", nameof(iot_device.id));
                     //return BadRequest();
-
-            iot_sample.device = null;
 
             return await Postiot_sample(iot_sample);
         }

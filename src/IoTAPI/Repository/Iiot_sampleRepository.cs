@@ -17,7 +17,7 @@ namespace currentweather.Repository
         public Task<int> Calcimportanceoldest(int maxtochange);
         public Task<int> Calcimportance(String code, String fromdate, String todate, int maxtochange);
         public Task<ActionResult<iot_sample>> Postiot_sample(iot_sample iot_sample);
-        public Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample);
+        public Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample, bool pCreateIfNotExists = false);
         public Task<ActionResult<iot_sample>> Deleteiot_sample(long id);        
         public bool iot_sampleExists(long id);
     }

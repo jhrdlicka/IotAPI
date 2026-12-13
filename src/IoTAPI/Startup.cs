@@ -13,6 +13,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Newtonsoft.Json;
 using currentweather.Hubs;
+using currentweather.Services;
 
 namespace currentweather
 {
@@ -59,6 +60,8 @@ namespace currentweather
             });
 
             services.AddSignalR();
+
+            services.AddHttpClient<BragerService>();
 
             services.AddDbContext<CurrentWeatherContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));

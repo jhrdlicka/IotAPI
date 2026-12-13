@@ -37,6 +37,29 @@ namespace currentweather.Repository
             return iot_device;
         }
 
+        public async Task<ActionResult<iot_device>> Getiot_device_getorcreatebycode(string pDeviceCode, bool pCreateIfNotExists = false)
+        {
+            if (pDeviceCode == null)
+                return null;
+
+            var iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
+
+            if ((iot_device == null) && (pCreateIfNotExists))
+            {
+                await Postiot_device(new iot_device
+                {
+                    code = pDeviceCode,
+                    name = pDeviceCode,
+                    devicecategorynm = "SENSOR",
+                    devicetypenm = "BRAGER"
+                });
+
+                iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
+            }
+
+            return iot_device;
+        }
+
         public async Task<ActionResult<iot_device>> Putiot_device(long id, iot_device iot_device)
         {
 

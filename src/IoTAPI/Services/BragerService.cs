@@ -1,0 +1,504 @@
+using System;
+using System.Collections.Generic;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using currentweather.Hubs;
+using currentweather.Models;
+using currentweather.Repository;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+namespace currentweather.Services
+{
+    public class BragerStatus
+    {
+        public string BoilerStatus { get; set; }
+        public double? BoilerTemp { get; set; }
+        public double? BoilerSetting { get; set; }
+        public double? DhwTemp { get; set; }
+        public double? DhwSetting { get; set; }
+        public string DhwOperatingMode { get; set; }
+        public double? ReturnTemp { get; set; }
+        public double? ReturnSetting { get; set; }
+        public double? BurnerPower { get; set; }
+        public double? FuelLevel { get; set; }
+        public double? Valve1Temp { get; set; }
+        public double? Valve1Setting { get; set; }
+
+        public DateTime FetchedAt { get; set; }
+    }
+
+    public class BragerStatusToSamplesResult
+    {
+        public bool success { get; set; }
+        public int saved { get; set; }
+        public int skipped { get; set; }
+        public DateTime timestamp { get; set; }
+    }
+
+    public class BragerService
+    {
+        private readonly HttpClient _http;
+        private readonly string _baseUrl;
+        private readonly string _email;
+        private readonly string _password;
+        private readonly string _moduleId;
+        private readonly string _authPath;
+        private readonly string _parametersPath;
+        private readonly string _authUrl;
+        private readonly string _parametersUrl;
+        private readonly Iiot_sampleRepository _iot_sampleRepository;
+
+        private string _accessToken;
+        private DateTime _tokenExpiry = DateTime.MinValue;
+        private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
+
+        public BragerService(HttpClient http, IConfiguration configuration, CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        {
+            _http = http;
+            var section = configuration.GetSection("Brager");
+            _baseUrl = section["BaseUrl"]?.TrimEnd('/') ?? "https://io.brager.pl";
+            _email = section["Email"] ?? "";
+            _password = section["Password"] ?? "";
+            _moduleId = section["ModuleId"] ?? "WWTHSXYLXF";
+            _authPath = section["AuthPath"] ?? "/v1/auth/user";
+            _parametersPath = section["ParametersPath"] ?? "/v1/modules/parameters";
+            _authUrl = section["AuthUrl"];
+            _parametersUrl = section["ParametersUrl"];
+            _iot_sampleRepository = new iot_sampleRepository(context, hubContext);
+        }
+
+        private async Task EnsureTokenAsync()
+        {
+            if (!string.IsNullOrEmpty(_accessToken) && DateTime.UtcNow < _tokenExpiry)
+                return;
+
+            await _lock.WaitAsync();
+            try
+            {
+                // double-check inside lock
+                if (!string.IsNullOrEmpty(_accessToken) && DateTime.UtcNow < _tokenExpiry)
+                    return;
+
+                if (string.IsNullOrWhiteSpace(_email) || string.IsNullOrWhiteSpace(_password))
+                    throw new InvalidOperationException("Brager credentials are missing in configuration.");
+
+                var body = JsonConvert.SerializeObject(new { email = _email, password = _password });
+                var response = await PostWithFallbackOn404Async(
+                    new[] { _authUrl, _authPath, "/v1/auth/user", "/v1/user", "/v1/login", "/v1/auth/login" },
+                    body,
+                    includeAuthHeader: false);
+
+                var json = await EnsureSuccessAndReadBodyAsync(response, "authentication");
+                var obj = JObject.Parse(json);
+
+                _accessToken = obj["accessToken"]?.ToString();
+
+                // Parse expiry from JWT or fall back to 6 hours
+                if (DateTime.TryParse(obj["expiresAt"]?.ToString(), out var exp))
+                    _tokenExpiry = exp.ToUniversalTime().AddMinutes(-5);
+                else
+                    _tokenExpiry = DateTime.UtcNow.AddHours(6);
+            }
+            finally
+            {
+                _lock.Release();
+            }
+        }
+
+        public async Task<BragerStatus> GetStatusAsync()
+        {
+            await EnsureTokenAsync();
+
+            var body = JsonConvert.SerializeObject(new { modules = new[] { _moduleId } });
+            var response = await PostWithFallbackOn404Async(
+                new[] { _parametersUrl, _parametersPath, "/v1/modules/parameters", "/v1/parameters" },
+                body,
+                includeAuthHeader: true);
+
+            // If unauthorized, force token refresh and retry once
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _accessToken = null;
+                _tokenExpiry = DateTime.MinValue;
+                await EnsureTokenAsync();
+
+                response = await PostWithFallbackOn404Async(
+                    new[] { _parametersUrl, _parametersPath, "/v1/modules/parameters", "/v1/parameters" },
+                    body,
+                    includeAuthHeader: true);
+            }
+
+            var json = await EnsureSuccessAndReadBodyAsync(response, "status fetch");
+            var root = JObject.Parse(json);
+
+            var parametersNode = ResolveParametersNode(root, _moduleId);
+
+            var boilerStatusCode = GetDoubleAt(parametersNode, "P4", 16) ?? GetDoubleAt(parametersNode, "P8", 0);
+            var boilerTemp = GetDoubleAt(parametersNode, "P4", 0) ?? GetDouble(parametersNode, "P4");
+            var returnTemp = GetDoubleAt(parametersNode, "P4", 1) ?? GetDouble(parametersNode, "P5") ?? boilerTemp;
+            var dhwTemp = GetDoubleAt(parametersNode, "P4", 2) ?? GetDouble(parametersNode, "P6");
+            var valve1Temp = GetDoubleAt(parametersNode, "P4", 5) ?? GetDoubleAt(parametersNode, "P4", 3);
+            var valve1Setting = GetDoubleAt(parametersNode, "P6", 53) ?? GetDoubleAt(parametersNode, "P4", 5);
+            var boilerSetting = GetDoubleAt(parametersNode, "P6", 0);
+            var returnSetting = GetDoubleAt(parametersNode, "P6", 1);
+            var dhwSetting = GetDoubleAt(parametersNode, "P6", 0, "n", "v") ?? GetDoubleAt(parametersNode, "P10", 5, "n", "v") ?? GetDoubleAt(parametersNode, "P6", 51);
+            var dhwOperatingModeCode = GetDoubleAt(parametersNode, "P6", 46);
+            var burnerPower = GetDoubleAt(parametersNode, "P4", 14) ?? GetDouble(parametersNode, "P9") ?? GetDouble(parametersNode, "P8");
+            var fuelLevel = GetDoubleAt(parametersNode, "P4", 8);
+
+            var boilerStatus = MapBoilerStatus(boilerStatusCode) ?? GetString(parametersNode, "P1") ?? GetString(parametersNode, "P2") ?? GetString(parametersNode, "P3") ?? GetString(parametersNode, "P8");
+            var dhwOperatingMode = MapDhwOperatingMode(dhwOperatingModeCode) ?? dhwOperatingModeCode?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            return new BragerStatus
+            {
+                BoilerStatus      = boilerStatus,
+                BoilerTemp        = boilerTemp,
+                BoilerSetting     = boilerSetting,
+                DhwTemp           = dhwTemp,
+                DhwSetting        = dhwSetting,
+                DhwOperatingMode  = dhwOperatingMode,
+                ReturnTemp        = returnTemp,
+                ReturnSetting     = returnSetting,
+                BurnerPower       = burnerPower,
+                FuelLevel         = fuelLevel,
+                Valve1Temp        = valve1Temp,
+                Valve1Setting     = valve1Setting,
+
+                FetchedAt         = DateTime.UtcNow
+            };
+        }
+
+        public async Task<BragerStatusToSamplesResult> SaveStatusAsSamplesAsync()
+        {
+            var status = await GetStatusAsync();
+            var timestamp = DateTime.UtcNow;
+
+            var values = new Dictionary<string, double?>
+            {
+                ["BOILERTEMP"] = status.BoilerTemp,
+                ["BOILERSETTING"] = status.BoilerSetting,
+                ["DHWTEMP"] = status.DhwTemp,
+                ["DHWSETTING"] = status.DhwSetting,
+                ["RETURNTEMP"] = status.ReturnTemp,
+                ["RETURNSETTING"] = status.ReturnSetting,
+                ["BURNERPOWER"] = status.BurnerPower,
+                ["FUELLEVEL"] = status.FuelLevel,
+                ["VALVE1TEMP"] = status.Valve1Temp,
+                ["VALVE1SETTING"] = status.Valve1Setting
+            };
+
+            var saved = 0;
+            var skipped = 0;
+
+            foreach (var item in values)
+            {
+                var deviceCode = "BRAGER." + item.Key;
+
+                if (!item.Value.HasValue)
+                {
+                    skipped++;
+                    continue;
+                }
+
+                var sample = new iot_sample
+                {
+                    timestamp = timestamp,
+                    value = (decimal)item.Value.Value
+                };
+
+                var result = await _iot_sampleRepository.Postiot_sample_devicecode(deviceCode, sample, true);
+                if (result?.Value != null)
+                    saved++;
+                else
+                    skipped++;
+            }
+
+            return new BragerStatusToSamplesResult
+            {
+                success = true,
+                saved = saved,
+                skipped = skipped,
+                timestamp = timestamp
+            };
+        }
+
+        public async Task SetDhwOperatingModeAsync(string mode, int? code = null)
+        {
+            await EnsureTokenAsync();
+
+            var modeCode = code ?? ParseDhwOperatingMode(mode);
+            if (modeCode < 0 || modeCode > 3)
+                throw new ArgumentOutOfRangeException(nameof(code), "DHW operating mode must be between 0 and 3.");
+
+            var body = JsonConvert.SerializeObject(new
+            {
+                devid = _moduleId,
+                pool = "P6",
+                parameter = "v46",
+                value = modeCode,
+                parameterName = "parameters.PARAM_46",
+                unit = 12
+            });
+
+            var response = await PostWithFallbackOn404Async(
+                new[] { "/v1/module/command" },
+                body,
+                includeAuthHeader: true);
+
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                _accessToken = null;
+                _tokenExpiry = DateTime.MinValue;
+                await EnsureTokenAsync();
+
+                response = await PostWithFallbackOn404Async(
+                    new[] { "/v1/module/command" },
+                    body,
+                    includeAuthHeader: true);
+            }
+
+            await EnsureSuccessAndReadBodyAsync(response, "set DHW operating mode");
+        }
+
+        private async Task<HttpResponseMessage> PostWithFallbackOn404Async(string[] paths, string body, bool includeAuthHeader)
+        {
+            HttpResponseMessage response = null;
+
+            foreach (var rawPath in paths)
+            {
+                if (string.IsNullOrWhiteSpace(rawPath))
+                    continue;
+
+                var url = rawPath.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+                    ? rawPath
+                    : $"{_baseUrl}{(rawPath.StartsWith("/") ? rawPath : "/" + rawPath)}";
+
+                var request = new HttpRequestMessage(HttpMethod.Post, url)
+                {
+                    Content = new StringContent(body, Encoding.UTF8, "application/json")
+                };
+
+                if (includeAuthHeader && !string.IsNullOrWhiteSpace(_accessToken))
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _accessToken);
+
+                response = await _http.SendAsync(request);
+                if (response.StatusCode != System.Net.HttpStatusCode.NotFound)
+                    return response;
+            }
+
+            return response ?? new HttpResponseMessage(System.Net.HttpStatusCode.NotFound);
+        }
+
+        private static async Task<string> EnsureSuccessAndReadBodyAsync(HttpResponseMessage response, string operation)
+        {
+            var body = response == null ? string.Empty : await response.Content.ReadAsStringAsync();
+            if (response == null || !response.IsSuccessStatusCode)
+            {
+                var url = response?.RequestMessage?.RequestUri?.ToString() ?? "(unknown URL)";
+                var status = response == null ? "no response" : $"{(int)response.StatusCode} {response.ReasonPhrase}";
+                throw new HttpRequestException($"Brager {operation} failed at {url}: {status}. Response: {body}");
+            }
+
+            return body;
+        }
+
+        private static JToken ResolveParametersNode(JObject root, string moduleId)
+        {
+            if (root == null) return null;
+
+            var moduleNode = root[moduleId];
+            if (moduleNode != null)
+                return moduleNode["parameters"] ?? moduleNode["params"] ?? moduleNode;
+
+            var modules = root["modules"] as JArray;
+            if (modules != null)
+            {
+                foreach (var m in modules)
+                {
+                    var id = m?["module"]?.ToString() ?? m?["moduleId"]?.ToString() ?? m?["id"]?.ToString();
+                    if (string.Equals(id, moduleId, StringComparison.OrdinalIgnoreCase))
+                        return m["parameters"] ?? m["params"] ?? m;
+                }
+
+                var first = modules.Count > 0 ? modules[0] : null;
+                if (first != null)
+                    return first["parameters"] ?? first["params"] ?? first;
+            }
+
+            return root["parameters"] ?? root["params"] ?? root.First?.First ?? root;
+        }
+
+        private static JToken ResolveParameterValue(JToken node, string key)
+        {
+            if (node == null) return null;
+
+            var direct = node[key];
+            if (direct != null)
+                return direct["value"] ?? direct;
+
+            var array = node as JArray;
+            if (array != null)
+            {
+                foreach (var item in array)
+                {
+                    var code = item?["code"]?.ToString() ?? item?["name"]?.ToString() ?? item?["symbol"]?.ToString();
+                    if (string.Equals(code, key, StringComparison.OrdinalIgnoreCase))
+                        return item["value"] ?? item;
+                }
+            }
+
+            return null;
+        }
+
+        private static JToken UnwrapValue(JToken token)
+        {
+            var current = token;
+            while (current is JObject obj)
+            {
+                if (obj["value"] != null)
+                {
+                    current = obj["value"];
+                    continue;
+                }
+
+                var variantValue = GetVariantValue(obj);
+                if (variantValue != null)
+                {
+                    current = variantValue;
+                    continue;
+                }
+
+                break;
+            }
+
+            return current;
+        }
+
+        private static double? GetDoubleAt(JToken node, string key, int index, params string[] prefixes)
+        {
+            var param = node?[key] as JObject;
+            if (param == null)
+                return null;
+
+            var effectivePrefixes = prefixes != null && prefixes.Length > 0 ? prefixes : new[] { "v" };
+            foreach (var prefix in effectivePrefixes)
+            {
+                var token = param[prefix + index]?["value"];
+                if (token == null || token.Type == JTokenType.Null)
+                    continue;
+
+                if (token.Type == JTokenType.Float || token.Type == JTokenType.Integer)
+                    return token.Value<double>();
+
+                if (double.TryParse(token.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                    return parsed;
+            }
+
+            return null;
+        }
+
+        private static string MapBoilerStatus(double? code)
+        {
+            if (!code.HasValue)
+                return null;
+
+            switch ((int)code.Value)
+            {
+                case 0: return "Cleaning";
+                case 1: return "Work";
+                case 2: return "Damping";
+                case 3: return "Ignition";
+                case 4: return "Standby";
+                default: return code.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+
+        private static string MapDhwOperatingMode(double? code)
+        {
+            if (!code.HasValue)
+                return null;
+
+            switch ((int)code.Value)
+            {
+                case 0: return "Off";
+                case 1: return "Winter";
+                case 2: return "Summer";
+                case 3: return "Automatic winter/summer";
+                default: return null;
+            }
+        }
+
+        private static int ParseDhwOperatingMode(string mode)
+        {
+            var value = mode?.Trim();
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ArgumentException("DHW operating mode is required.", nameof(mode));
+
+            if (int.TryParse(value, out var numeric))
+                return numeric;
+
+            switch (value.ToLowerInvariant())
+            {
+                case "off": return 0;
+                case "winter": return 1;
+                case "summer": return 2;
+                case "automatic winter/summer":
+                case "automatic":
+                case "auto":
+                    return 3;
+                default:
+                    throw new ArgumentException("Unsupported DHW operating mode. Use Off, Winter, Summer, or Automatic winter/summer.", nameof(mode));
+            }
+        }
+
+        private static JToken GetVariantValue(JObject obj)
+        {
+            for (var i = 0; i <= 30; i++)
+            {
+                var variant = obj["v" + i];
+                var value = variant?["value"] ?? variant;
+                if (value != null && value.Type != JTokenType.Null)
+                    return value;
+            }
+
+            foreach (var prop in obj.Properties())
+            {
+                if (prop.Name.Length > 1 && prop.Name[0] == 'v' && char.IsDigit(prop.Name[1]))
+                {
+                    var value = prop.Value?["value"] ?? prop.Value;
+                    if (value != null && value.Type != JTokenType.Null)
+                        return value;
+                }
+            }
+
+            return null;
+        }
+
+        private static double? GetDouble(JToken node, string key)
+        {
+            var val = UnwrapValue(ResolveParameterValue(node, key));
+            if (val == null || val.Type == JTokenType.Null)
+                return null;
+
+            if (val.Type == JTokenType.Float || val.Type == JTokenType.Integer)
+                return val.Value<double>();
+
+            if (double.TryParse(val.ToString(), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+                return parsed;
+
+            return null;
+        }
+
+        private static string GetString(JToken node, string key)
+        {
+            var val = UnwrapValue(ResolveParameterValue(node, key));
+            return val?.Type == JTokenType.Null ? null : val?.ToString();
+        }
+    }
+}

@@ -107,9 +107,9 @@ namespace currentweather.Controllers
         // To protect from overposting attacks, enable the specific properties you want to bind to, for
         // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
         [HttpPost("devicecode/{pDeviceCode}")]
-        public async Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample)
+        public async Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample, bool pCreateIfNotExists = false)
         {
-            return await _iot_sampleRepository.Postiot_sample_devicecode(pDeviceCode, iot_sample);
+            return await _iot_sampleRepository.Postiot_sample_devicecode(pDeviceCode, iot_sample, pCreateIfNotExists);
         }
 
 
