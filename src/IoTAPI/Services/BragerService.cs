@@ -31,6 +31,7 @@ namespace currentweather.Services
         public double? FuelLevel { get; set; }
         public double? Valve1Temp { get; set; }
         public double? Valve1Setting { get; set; }
+        public JToken RawParameters { get; set; }
 
         public DateTime FetchedAt { get; set; }
     }
@@ -141,9 +142,11 @@ namespace currentweather.Services
 
             var parametersNode = ResolveParametersNode(root, _moduleId);
 
-            var boilerStatusCodeRaw = GetDoubleAt(parametersNode, "P4", 16);
-            var boilerStatusCodeFromP4 = NormalizeDiscreteCode(boilerStatusCodeRaw);
-            var boilerStatusText = GetString(parametersNode, "P1") ?? GetString(parametersNode, "P2") ?? GetString(parametersNode, "P3") ?? GetString(parametersNode, "P8");
+            var boilerStatusCodeFromP4 = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P4", 16, "s", "v"));
+            var boilerStatusTextRaw = GetString(parametersNode, "P1") ?? GetString(parametersNode, "P2") ?? GetString(parametersNode, "P3");
+            var boilerStatusCodeFromAnyText = FindBoilerStatusCodeInParameters(parametersNode);
+            var boilerStatusText = NormalizeBoilerStatusText(boilerStatusTextRaw) ?? MapBoilerStatus(boilerStatusCodeFromAnyText);
+            var boilerStatusCodeFromText = ParseBoilerStatusCode(boilerStatusTextRaw) ?? ParseBoilerStatusCode(boilerStatusText);
 
             var boilerTemp = GetDoubleAt(parametersNode, "P4", 0) ?? GetDouble(parametersNode, "P4");
             var returnTemp = GetDoubleAt(parametersNode, "P4", 1) ?? GetDouble(parametersNode, "P5") ?? boilerTemp;
@@ -157,8 +160,10 @@ namespace currentweather.Services
             var burnerPower = GetBurnerPower(parametersNode);
             var fuelLevel = GetDoubleAt(parametersNode, "P4", 8);
 
-            var boilerStatus = NormalizeBoilerStatusText(boilerStatusText) ?? MapBoilerStatus(boilerStatusCodeFromP4);
-            var boilerStatusCode = ParseBoilerStatusCode(boilerStatus) ?? boilerStatusCodeFromP4;
+            var boilerStatusCode = boilerStatusCodeFromText ?? boilerStatusCodeFromAnyText ?? boilerStatusCodeFromP4;
+            var boilerStatus = boilerStatusText ?? MapBoilerStatus(boilerStatusCode);
+            boilerStatus = ResolveBoilerStatusByTelemetry(boilerStatus, burnerPower);
+            boilerStatusCode = ParseBoilerStatusCode(boilerStatus) ?? boilerStatusCode;
             var dhwOperatingMode = MapDhwOperatingMode(dhwOperatingModeCode) ?? dhwOperatingModeCode?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             return new BragerStatus
@@ -177,6 +182,7 @@ namespace currentweather.Services
                 FuelLevel         = fuelLevel,
                 Valve1Temp        = valve1Temp,
                 Valve1Setting     = valve1Setting,
+                RawParameters     = parametersNode?.DeepClone(),
 
                 FetchedAt         = DateTime.UtcNow
             };
@@ -431,19 +437,54 @@ namespace currentweather.Services
 
         private static string NormalizeBoilerStatusText(string value)
         {
-            if (string.IsNullOrWhiteSpace(value))
+            var code = ParseBoilerStatusCode(value);
+            return code.HasValue ? MapBoilerStatus(code) : null;
+        }
+
+        private static string ResolveBoilerStatusByTelemetry(string boilerStatus, double? burnerPower)
+        {
+            if (!string.Equals(boilerStatus, "Standby", StringComparison.OrdinalIgnoreCase))
+                return boilerStatus;
+
+            if (burnerPower.HasValue && burnerPower.Value > 1.0)
+                return "Work";
+
+            return boilerStatus;
+        }
+
+        private static double? FindBoilerStatusCodeInParameters(JToken parametersNode)
+        {
+            return FindBoilerStatusCodeInToken(parametersNode, 0);
+        }
+
+        private static double? FindBoilerStatusCodeInToken(JToken token, int depth)
+        {
+            if (token == null || depth > 8)
                 return null;
 
-            var normalized = value.Trim();
-            switch (normalized.ToLowerInvariant())
+            if (token.Type == JTokenType.String)
+                return ParseBoilerStatusCode(token.ToString());
+
+            if (token is JObject obj)
             {
-                case "standby": return "Standby";
-                case "work": return "Work";
-                case "damping": return "Damping";
-                case "ignition": return "Ignition";
-                case "cleaning": return "Cleaning";
-                default: return null;
+                foreach (var property in obj.Properties())
+                {
+                    var found = FindBoilerStatusCodeInToken(property.Value, depth + 1);
+                    if (found.HasValue)
+                        return found;
+                }
             }
+            else if (token is JArray arr)
+            {
+                foreach (var item in arr)
+                {
+                    var found = FindBoilerStatusCodeInToken(item, depth + 1);
+                    if (found.HasValue)
+                        return found;
+                }
+            }
+
+            return null;
         }
 
         private static double? ParseBoilerStatusCode(string status)
@@ -451,14 +492,63 @@ namespace currentweather.Services
             if (string.IsNullOrWhiteSpace(status))
                 return null;
 
-            switch (status.Trim().ToLowerInvariant())
+            var normalized = status.Trim();
+            if (double.TryParse(normalized, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var numeric))
+                return NormalizeDiscreteCode(numeric);
+
+            var lowered = normalized.ToLowerInvariant();
+
+            if (lowered.Contains("damping") || lowered.Contains("wygasz") || lowered.Contains("dohas"))
+                return 2;
+
+            if (lowered.Contains("ignition") || lowered.Contains("zapal") || lowered.Contains("rozpal"))
+                return 3;
+
+            if (lowered.Contains("cleaning") || lowered.Contains("czyszc") || lowered.Contains("čist") || lowered.Contains("cist"))
+                return 4;
+
+            if (lowered.Contains("work") || lowered.Contains("praca") || lowered.Contains("provoz"))
+                return 1;
+
+            if (lowered.Contains("standby") || lowered.Contains("ready") || lowered.Contains("postoj") || lowered.Contains("pohotovost") || lowered.Contains("czuwanie"))
+                return 0;
+
+            switch (lowered)
             {
-                case "standby": return 0;
-                case "work": return 1;
-                case "damping": return 2;
-                case "ignition": return 3;
-                case "cleaning": return 4;
-                default: return null;
+                case "standby":
+                case "ready":
+                case "postoj":
+                case "pohotovost":
+                case "czuwanie":
+                    return 0;
+
+                case "work":
+                case "praca":
+                case "provoz":
+                    return 1;
+
+                case "damping":
+                case "wygaszanie":
+                case "dohasanie":
+                case "dohasínání":
+                case "dohasinani":
+                    return 2;
+
+                case "ignition":
+                case "zapalanie":
+                case "rozpalanie":
+                case "zapalování":
+                case "zapalovani":
+                    return 3;
+
+                case "cleaning":
+                case "czyszczenie":
+                case "čištění":
+                case "cisteni":
+                    return 4;
+
+                default:
+                    return null;
             }
         }
 
