@@ -43,6 +43,7 @@ namespace currentweather.Controllers
         }
 
         // POST api/iot_brager/status-to-samples
+        [AllowAnonymous]
         [HttpPost("status-to-samples")]
         public async Task<IActionResult> SaveStatusAsSamples()
         {

@@ -18,11 +18,13 @@ namespace currentweather.Services
     public class BragerStatus
     {
         public string BoilerStatus { get; set; }
+        public double? BoilerStatusCode { get; set; }
         public double? BoilerTemp { get; set; }
         public double? BoilerSetting { get; set; }
         public double? DhwTemp { get; set; }
         public double? DhwSetting { get; set; }
         public string DhwOperatingMode { get; set; }
+        public double? DhwOperatingModeCode { get; set; }
         public double? ReturnTemp { get; set; }
         public double? ReturnSetting { get; set; }
         public double? BurnerPower { get; set; }
@@ -139,7 +141,8 @@ namespace currentweather.Services
 
             var parametersNode = ResolveParametersNode(root, _moduleId);
 
-            var boilerStatusCode = GetDoubleAt(parametersNode, "P4", 16) ?? GetDoubleAt(parametersNode, "P8", 0);
+            var boilerStatusCodeRaw = GetDoubleAt(parametersNode, "P4", 16);
+            var boilerStatusCode = NormalizeDiscreteCode(boilerStatusCodeRaw);
             var boilerTemp = GetDoubleAt(parametersNode, "P4", 0) ?? GetDouble(parametersNode, "P4");
             var returnTemp = GetDoubleAt(parametersNode, "P4", 1) ?? GetDouble(parametersNode, "P5") ?? boilerTemp;
             var dhwTemp = GetDoubleAt(parametersNode, "P4", 2) ?? GetDouble(parametersNode, "P6");
@@ -149,7 +152,7 @@ namespace currentweather.Services
             var returnSetting = GetDoubleAt(parametersNode, "P6", 1);
             var dhwSetting = GetDoubleAt(parametersNode, "P6", 0, "n", "v") ?? GetDoubleAt(parametersNode, "P10", 5, "n", "v") ?? GetDoubleAt(parametersNode, "P6", 51);
             var dhwOperatingModeCode = GetDoubleAt(parametersNode, "P6", 46);
-            var burnerPower = GetDoubleAt(parametersNode, "P4", 14) ?? GetDouble(parametersNode, "P9") ?? GetDouble(parametersNode, "P8");
+            var burnerPower = GetBurnerPower(parametersNode);
             var fuelLevel = GetDoubleAt(parametersNode, "P4", 8);
 
             var boilerStatus = MapBoilerStatus(boilerStatusCode) ?? GetString(parametersNode, "P1") ?? GetString(parametersNode, "P2") ?? GetString(parametersNode, "P3") ?? GetString(parametersNode, "P8");
@@ -158,11 +161,13 @@ namespace currentweather.Services
             return new BragerStatus
             {
                 BoilerStatus      = boilerStatus,
+                BoilerStatusCode  = boilerStatusCode,
                 BoilerTemp        = boilerTemp,
                 BoilerSetting     = boilerSetting,
                 DhwTemp           = dhwTemp,
                 DhwSetting        = dhwSetting,
                 DhwOperatingMode  = dhwOperatingMode,
+                DhwOperatingModeCode = dhwOperatingModeCode,
                 ReturnTemp        = returnTemp,
                 ReturnSetting     = returnSetting,
                 BurnerPower       = burnerPower,
@@ -181,10 +186,12 @@ namespace currentweather.Services
 
             var values = new Dictionary<string, double?>
             {
+                ["BOILERSTATUS"] = status.BoilerStatusCode,
                 ["BOILERTEMP"] = status.BoilerTemp,
                 ["BOILERSETTING"] = status.BoilerSetting,
                 ["DHWTEMP"] = status.DhwTemp,
                 ["DHWSETTING"] = status.DhwSetting,
+                ["DHWOPERATINGMODE"] = status.DhwOperatingModeCode,
                 ["RETURNTEMP"] = status.ReturnTemp,
                 ["RETURNSETTING"] = status.ReturnSetting,
                 ["BURNERPOWER"] = status.BurnerPower,
@@ -419,6 +426,14 @@ namespace currentweather.Services
             }
         }
 
+        private static double? NormalizeDiscreteCode(double? rawCode)
+        {
+            if (!rawCode.HasValue)
+                return null;
+
+            return Math.Truncate(rawCode.Value);
+        }
+
         private static string MapDhwOperatingMode(double? code)
         {
             if (!code.HasValue)
@@ -432,6 +447,15 @@ namespace currentweather.Services
                 case 3: return "Automatic winter/summer";
                 default: return null;
             }
+        }
+
+        private static double? GetBurnerPower(JToken parametersNode)
+        {
+            var burnerPowerTenthsKw = GetDoubleAt(parametersNode, "P4", 14);
+            if (burnerPowerTenthsKw.HasValue)
+                return burnerPowerTenthsKw.Value / 10.0;
+
+            return GetDouble(parametersNode, "P9") ?? GetDouble(parametersNode, "P8");
         }
 
         private static int ParseDhwOperatingMode(string mode)

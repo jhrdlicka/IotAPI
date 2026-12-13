@@ -51,7 +51,7 @@ namespace currentweather.Repository
                     code = pDeviceCode,
                     name = pDeviceCode,
                     devicecategorynm = "SENSOR",
-                    devicetypenm = "BRAGER"
+                    devicetypenm = "TEMPSENSOR"
                 });
 
                 iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();

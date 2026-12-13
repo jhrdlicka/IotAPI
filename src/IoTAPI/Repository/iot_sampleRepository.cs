@@ -141,12 +141,8 @@ namespace currentweather.Repository
 
         public async Task<int> Calcimportance(String code, String fromdate, String todate, int maxtochange)
         {
-            const int MAXIMPORTANCE= 9;
-            decimal lMyValue, lMidValue;
-            decimal lDiff;
-            int lImportance;
-            TimeSpan lTimespanBefore, lTimespanAfter;
-            decimal lPct1, lPct2, lPct3, lPct4;
+            const int MAXIMPORTANCE = 9;
+            const int MINIMPORTANCE = 1;
             int lChanged = 0;
 
             var samples = _context.iot_sample
@@ -158,93 +154,131 @@ namespace currentweather.Repository
 
             if (samples.Count == 0)
                 return 0;
-            //                return NoContent();
 
-            int lSleep = 30;
+            var targetImportance = Enumerable.Repeat(MINIMPORTANCE, samples.Count).ToArray();
 
-            if ((samples[0].importance??0) != 9)
+            // Keep first and last sample always.
+            targetImportance[0] = MAXIMPORTANCE;
+            targetImportance[samples.Count - 1] = MAXIMPORTANCE;
+
+            // (1) Preserve min/max in each hour + hour boundaries.
+            var hourGroups = samples
+                .Select((s, i) => new
+                {
+                    Sample = s,
+                    Index = i,
+                    Hour = new DateTime(s.timestamp.Year, s.timestamp.Month, s.timestamp.Day, s.timestamp.Hour, 0, 0, s.timestamp.Kind)
+                })
+                .GroupBy(x => x.Hour);
+
+            foreach (var group in hourGroups)
             {
-                samples[0].importance = 9;
-                lChanged++;
-                await Putiot_sample(samples[0].id, samples[0]);
-                Thread.Sleep(lSleep);
+                var groupList = group.ToList();
+                if (groupList.Count == 0)
+                    continue;
+
+                var firstIndex = groupList.First().Index;
+                var lastIndex = groupList.Last().Index;
+                targetImportance[firstIndex] = Math.Max(targetImportance[firstIndex], 7);
+                targetImportance[lastIndex] = Math.Max(targetImportance[lastIndex], 7);
+
+                var minItem = groupList.OrderBy(x => x.Sample.value ?? 0m).First();
+                var maxItem = groupList.OrderByDescending(x => x.Sample.value ?? 0m).First();
+                targetImportance[minItem.Index] = MAXIMPORTANCE;
+                targetImportance[maxItem.Index] = MAXIMPORTANCE;
             }
 
-            if ((samples[samples.Count-1].importance ?? 0) != 9)
+            // (2) For discrete 0/1 values, keep exact transition timestamps.
+            for (int i = 1; i < samples.Count; i++)
             {
-                samples[samples.Count-1].importance = 9;
-                lChanged++;
-                await Putiot_sample(samples[samples.Count-1].id, samples[samples.Count-1]);
-                Thread.Sleep(lSleep);
+                var prev = samples[i - 1].value;
+                var curr = samples[i].value;
+
+                if (IsBinaryValue(prev) && IsBinaryValue(curr) && prev != curr)
+                {
+                    targetImportance[i - 1] = MAXIMPORTANCE;
+                    targetImportance[i] = MAXIMPORTANCE;
+                }
             }
 
-            for (int i = 1; (i < samples.Count-1) &&  (lChanged < maxtochange); i++)
+            // (3) Preserve curve shape using local interpolation error and slope change.
+            for (int i = 1; i < samples.Count - 1; i++)
             {
+                if (targetImportance[i] >= MAXIMPORTANCE)
+                    continue;
 
+                var prev = samples[i - 1];
+                var curr = samples[i];
+                var next = samples[i + 1];
 
-                lMyValue = samples[i].value ?? 0;
-                lImportance = samples[i].importance??0;
+                var dt1 = (curr.timestamp - prev.timestamp).TotalSeconds;
+                var dt2 = (next.timestamp - curr.timestamp).TotalSeconds;
 
-                if (lImportance == 0)
-                    lImportance = 0;
-
-                if ((samples[i].calendardayid != samples[i - 1].calendardayid) ||
-                      (samples[i].calendardayid != samples[i + 1].calendardayid)) // first and last value in the day is always of the highest importance
-                    lImportance = MAXIMPORTANCE;
-                else
+                if (dt1 <= 0 || dt2 <= 0)
                 {
-                    lTimespanBefore = samples[i].timestamp - samples[i - 1].timestamp;
-                    lTimespanAfter = samples[i + 1].timestamp - samples[i].timestamp;
-                    lDiff = (samples[i - 1].value ?? 0) - (samples[i + 1].value ?? 0);            // diff between previous and following values
-                    if ((lTimespanBefore.TotalMilliseconds == 0) && (lTimespanAfter.TotalMilliseconds == 0))  // strange situation... shouldn't happen
-                        lImportance = 9;
-                    else
-                    {
-                        lMidValue = (samples[i - 1].value ?? 0) + Convert.ToDecimal(Decimal.ToDouble(lDiff) * (lTimespanBefore / (lTimespanAfter + lTimespanBefore)));  // weigthed average value
-
-                        // Pct1 ... difference against average value in pct of the value
-                        if ((lMidValue == 0) && (lMyValue == 0))
-                            lPct1 = 0;
-                        else
-                            lPct1 = Math.Abs((lMidValue - lMyValue) / Math.Max(Math.Abs(lMidValue), Math.Abs(lMyValue)));
-
-                        // Pct2 ... difference against average value in pct of the change
-                        if (lDiff == 0)
-                        {
-                            if (lMidValue == lMyValue)
-                                lPct2 = 0;
-                            else
-                                lPct2 = 1;
-                        }
-                        else
-                            lPct2 = Math.Abs((lMidValue - lMyValue) / lDiff);
-
-                        // lPct3 ... how far am I from the previous and next sample
-                        lPct3 = (decimal)(Math.Min(lTimespanBefore.TotalMilliseconds, lTimespanAfter.TotalMilliseconds) / (lTimespanBefore.TotalMilliseconds + lTimespanAfter.TotalMilliseconds));
-
-                        // lPct4 ... 
-                        int lSamplesDay = samples.Where(x => x.calendardayid == samples[i].calendardayid).ToList().Count;
-                        float lAvgDur = 24 * 60 * 60 * 1000 / lSamplesDay;
-                        lPct4 = (decimal)((Math.Max(lTimespanBefore.TotalMilliseconds, lTimespanAfter.TotalMilliseconds)) / lAvgDur);
-
-                        lImportance = (int)Math.Round(Math.Min(lPct1 * 3, 5) + Math.Min(lPct2 * 3, 5) + Math.Min(lPct3 * 4, 1) + Math.Min(lPct4 * 1/2, 3));
-                        lImportance = Math.Max(lImportance, 1);
-                        lImportance = Math.Min(lImportance, 9);
-                    }
+                    targetImportance[i] = Math.Max(targetImportance[i], 8);
+                    continue;
                 }
 
+                var v0 = (double)(prev.value ?? 0m);
+                var v1 = (double)(curr.value ?? 0m);
+                var v2 = (double)(next.value ?? 0m);
 
-                if (lImportance != (samples[i].importance??0))
-                {
-                    lChanged++;
-                    samples[i].importance = lImportance;
-                    await Putiot_sample(samples[i].id, samples[i]);
-                    Thread.Sleep(lSleep);
-                }
+                var ratio = dt1 / (dt1 + dt2);
+                var predicted = v0 + ((v2 - v0) * ratio);
+                var error = Math.Abs(v1 - predicted);
 
+                var norm = Math.Max(0.000001, Math.Max(Math.Abs(v2 - v0), Math.Max(Math.Abs(v1), Math.Abs(predicted))));
+                var relativeError = error / norm;
+
+                var slope1 = (v1 - v0) / dt1;
+                var slope2 = (v2 - v1) / dt2;
+                var slopeChange = Math.Abs(slope2 - slope1);
+
+                var score = (relativeError * 8.0) + Math.Min(slopeChange * 60.0, 4.0);
+                var curveImportance = MapCurveScoreToImportance(score);
+
+                // In sparse areas keep slightly more points.
+                var minGapSeconds = Math.Min(dt1, dt2);
+                if (minGapSeconds > 1800) // 30+ min around the sample
+                    curveImportance = Math.Max(curveImportance, 6);
+
+                targetImportance[i] = Math.Max(targetImportance[i], curveImportance);
+            }
+
+            // Apply computed importances.
+            for (int i = 0; (i < samples.Count) && (lChanged < maxtochange); i++)
+            {
+                var newImportance = Math.Max(MINIMPORTANCE, Math.Min(MAXIMPORTANCE, targetImportance[i]));
+                if ((samples[i].importance ?? 0) == newImportance)
+                    continue;
+
+                samples[i].importance = newImportance;
+                await Putiot_sample(samples[i].id, samples[i]);
+                lChanged++;
             }
 
             return lChanged;
+        }
+
+        private static bool IsBinaryValue(decimal? value)
+        {
+            if (!value.HasValue)
+                return false;
+
+            return value.Value == 0m || value.Value == 1m;
+        }
+
+        private static int MapCurveScoreToImportance(double score)
+        {
+            if (score >= 4.0) return 8;
+            if (score >= 2.5) return 7;
+            if (score >= 1.5) return 6;
+            if (score >= 0.9) return 5;
+            if (score >= 0.5) return 4;
+            if (score >= 0.25) return 3;
+            if (score >= 0.12) return 2;
+            return 1;
         }
 
 
