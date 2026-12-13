@@ -61,7 +61,21 @@ namespace currentweather
 
             services.AddSignalR();
 
+            services.AddMemoryCache();
             services.AddHttpClient<BragerService>();
+            services.AddHttpClient("TuyaHttp");
+            services.AddSingleton<TuyaSignatureService>();
+            services.AddSingleton<TuyaTokenService>(sp =>
+                new TuyaTokenService(
+                    sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient("TuyaHttp"),
+                    Configuration,
+                    sp.GetRequiredService<TuyaSignatureService>()));
+            services.AddTransient<TuyaApiClient>(sp =>
+                new TuyaApiClient(
+                    sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient("TuyaHttp"),
+                    sp.GetRequiredService<TuyaSignatureService>(),
+                    sp.GetRequiredService<TuyaTokenService>()));
+            services.AddScoped<TuyaDeviceService>();
 
             services.AddDbContext<CurrentWeatherContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));

@@ -161,6 +161,17 @@ namespace currentweather.Services
             var fuelLevel = GetDoubleAt(parametersNode, "P4", 8);
 
             var boilerStatusCode = boilerStatusCodeFromText ?? boilerStatusCodeFromAnyText ?? boilerStatusCodeFromP4;
+
+            // DasPell payload can keep P4.s16 at 2 for multiple sub-states; P5.s40 + P5.s0 differentiate phase.
+            var boilerPhaseCode = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P5", 40, "s", "v"));
+            var boilerControllerState = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P5", 0, "s", "v"));
+            if (boilerStatusCode == 2 && boilerPhaseCode == 3)
+                boilerStatusCode = 4; // Cleaning
+            else if (boilerStatusCode == 2 && boilerPhaseCode == 1 && boilerControllerState == 9)
+                boilerStatusCode = 3; // Ignition
+            else if (boilerStatusCode == 2 && boilerPhaseCode == 1)
+                boilerStatusCode = 0; // Standby
+
             var boilerStatus = boilerStatusText ?? MapBoilerStatus(boilerStatusCode);
             boilerStatus = ResolveBoilerStatusByTelemetry(boilerStatus, burnerPower);
             boilerStatusCode = ParseBoilerStatusCode(boilerStatus) ?? boilerStatusCode;
