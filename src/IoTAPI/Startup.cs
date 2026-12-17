@@ -65,6 +65,8 @@ namespace IotAPI
             services.AddMemoryCache();
             services.AddHttpClient<BragerService>();
             services.AddHttpClient("TuyaHttp");
+            services.AddHttpClient("SolaxHttp");
+            services.AddScoped<SolaxService>();
             services.AddSingleton<TuyaSignatureService>();
             services.AddSingleton<TuyaTokenService>(sp =>
                 new TuyaTokenService(
