@@ -1,18 +1,17 @@
-﻿using System;
+﻿using iot.Models;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using Microsoft.AspNetCore.Cors;
-using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
-using Microsoft.AspNetCore.SignalR;
-using Newtonsoft.Json;
 
-namespace currentweather.Controllers
+namespace ker.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -22,13 +21,13 @@ namespace currentweather.Controllers
     [ApiController]
     public class iot_weatherforecastController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
 
-        public iot_weatherforecastController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_weatherforecastController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "iot_weatherforecast";
         }
@@ -37,14 +36,14 @@ namespace currentweather.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<iot_weatherforecast>>> Getiot_weatherforecast()
         {
-            return await _context.iot_weatherforecast.ToListAsync();
+            return await _dbContext.iot_weatherforecast.ToListAsync();
         }
 
         // GET: api/iot_weatherforecast/5
         [HttpGet("{id}")]
         public async Task<ActionResult<iot_weatherforecast>> Getiot_weatherforecast(long id)
         {
-            var iot_weatherforecast = await _context.iot_weatherforecast.FindAsync(id);
+            var iot_weatherforecast = await _dbContext.iot_weatherforecast.FindAsync(id);
 
             if (iot_weatherforecast == null)
             {
@@ -65,11 +64,11 @@ namespace currentweather.Controllers
                 return BadRequest();
             }
 
-            _context.Entry(iot_weatherforecast).State = EntityState.Modified;
+            _dbContext.Entry(iot_weatherforecast).State = EntityState.Modified;
 
             try
             {
-                await _context.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -96,8 +95,8 @@ namespace currentweather.Controllers
         [HttpPost]
         public async Task<ActionResult<iot_weatherforecast>> Postiot_weatherforecast(iot_weatherforecast iot_weatherforecast)
         {
-            _context.iot_weatherforecast.Add(iot_weatherforecast);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_weatherforecast.Add(iot_weatherforecast);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, iot_weatherforecast.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -110,14 +109,14 @@ namespace currentweather.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<iot_weatherforecast>> Deleteiot_weatherforecast(long id)
         {
-            var iot_weatherforecast = await _context.iot_weatherforecast.FindAsync(id);
+            var iot_weatherforecast = await _dbContext.iot_weatherforecast.FindAsync(id);
             if (iot_weatherforecast == null)
             {
                 return NotFound();
             }
 
-            _context.iot_weatherforecast.Remove(iot_weatherforecast);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_weatherforecast.Remove(iot_weatherforecast);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -128,7 +127,8 @@ namespace currentweather.Controllers
 
         private bool iot_weatherforecastExists(long id)
         {
-            return _context.iot_weatherforecast.Any(e => e.id == id);
+            return _dbContext.iot_weatherforecast.Any(e => e.id == id);
         }
     }
 }
+

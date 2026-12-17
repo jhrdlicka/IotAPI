@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace currentweather.Models
+namespace ker.Models
 {
     public partial class ker_reftab
     {

@@ -1,19 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using Microsoft.AspNetCore.Cors;
+﻿using iot.Models;
+using iot.Repository;
+using ker.Hubs;
+using ker.Models;
 using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using Newtonsoft.Json;
-using currentweather.Repository;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 
-namespace currentweather.Controllers
+namespace iot.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -24,15 +21,15 @@ namespace currentweather.Controllers
     [ApiController]
     public class iot_logController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private Iiot_logRepository _iot_logRepository;
 
-        public iot_logController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_logController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
-            _iot_logRepository = new iot_logRepository(_context, _hubContext);
+            _iot_logRepository = new iot_logRepository(_dbContext, _hubContext);
 
         }
 
@@ -103,3 +100,4 @@ namespace currentweather.Controllers
         }
     }
 }
+

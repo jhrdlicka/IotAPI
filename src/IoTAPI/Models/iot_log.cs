@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 
-namespace currentweather.Models
+namespace iot.Models
 {
     public partial class iot_log
     {

@@ -5,46 +5,47 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using currentweather.Hubs;
+using iot.Models;
+using ker.Models;
+using ker.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
 
-namespace currentweather.Repository
+namespace iot.Repository
 {
     public class iot_sampleRepository : Iiot_sampleRepository
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
         private Iiot_calendardayRepository _iot_calendardayRepository;
         private Iiot_deviceRepository _iot_deviceRepository;
 
-        public iot_sampleRepository(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_sampleRepository(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "iot_sample";
-            _iot_calendardayRepository = new iot_calendardayRepository(_context, _hubContext);
-            _iot_deviceRepository = new iot_deviceRepository(_context, _hubContext);
+            _iot_calendardayRepository = new iot_calendardayRepository(_dbContext, _hubContext);
+            _iot_deviceRepository = new iot_deviceRepository(_dbContext, _hubContext);
         }
 
         public async Task<ActionResult<IEnumerable<iot_sample>>> Getiot_sample()
         {
             String lToday = DateTime.UtcNow.ToString("yyyy-MM-dd");
-            return await _context.iot_sample.Where(d=>d.calendarday.date == lToday).ToListAsync();
+            return await _dbContext.iot_sample.Where(d=>d.calendarday.date == lToday).ToListAsync();
         }
 
         public async Task<ActionResult<iot_sample>> Getiot_sample(long id)
         {
-            var iot_sample = await _context.iot_sample.FindAsync(id);
+            var iot_sample = await _dbContext.iot_sample.FindAsync(id);
 
             return iot_sample;
         }
 
         public async Task<ActionResult<IEnumerable<iot_sample>>> Getiot_sample_devicecodedate(String code, String fromdate, String todate)
         {
-            var samples = _context.iot_sample
+            var samples = _dbContext.iot_sample
                     .Where(d => d.device.code == code)
                     .Where(d => string.Compare(d.calendarday.date, fromdate) >= 0)
                     .Where(d => string.Compare(d.calendarday.date, todate) <= 0);
@@ -64,11 +65,11 @@ namespace currentweather.Repository
             if (iot_sample.importance == null)
                 iot_sample.importance = 0;
 
-            _context.Entry(iot_sample).State = EntityState.Modified;
+            _dbContext.Entry(iot_sample).State = EntityState.Modified;
 
             try
             {
-                await _context.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -99,13 +100,13 @@ namespace currentweather.Repository
 
         public async Task<int> Calcimportanceall(String fromdate, String todate, int maxtochange)
         {
-            var devices = _context.iot_device.ToList();
+            var devices = _dbContext.iot_device.ToList();
             int lChanged = 0;
             for (int i = 0; (i < devices.Count)&&(lChanged < maxtochange); i++)
             {
                 // test if there are any noncalculated samples
                 /*
-                var sample = _context.iot_sample
+                var sample = _dbContext.iot_sample
                     .Where(d => d.device.code == devices[i].code)
                     .Where(d => string.Compare(d.calendarday.date, fromdate) >= 0)
                     .Where(d => string.Compare(d.calendarday.date, todate) <= 0)
@@ -113,7 +114,7 @@ namespace currentweather.Repository
                     .FirstOrDefault();
                 */
                 string sql = $"select TOP(1) s.* from iot_sample s, iot_calendarday c where s.calendardayid=c.id and s.deviceid="+devices[i].id.ToString()+" and c.[date]>='"+fromdate+ "' and c.[date]<='" + fromdate + "' and s.importance is null";
-                var samples = _context.iot_sample.FromSqlRaw(sql).ToList();
+                var samples = _dbContext.iot_sample.FromSqlRaw(sql).ToList();
 
                 Thread.Sleep(30);
 
@@ -129,7 +130,7 @@ namespace currentweather.Repository
         public async Task<int> Calcimportanceoldest(int maxtochange)
         {
             string sql = $"select * from iot_calendarday where [date] in (select min(mindate) from(select b.date mindate from iot_sample a, iot_calendarday b where a.importance is null and a.calendardayid = b.id group by b.date, a.deviceid having count(1) > 20) x)";
-            var oldestcalendarday = _context.iot_calendarday.FromSqlRaw(sql).ToList();
+            var oldestcalendarday = _dbContext.iot_calendarday.FromSqlRaw(sql).ToList();
             int lChanged = 0;           
             for (int i = 0; ((i < oldestcalendarday.Count)&&(i<1)); i++)
             {
@@ -145,7 +146,7 @@ namespace currentweather.Repository
             const int MINIMPORTANCE = 1;
             int lChanged = 0;
 
-            var samples = _context.iot_sample
+            var samples = _dbContext.iot_sample
                 .Where(d => d.device.code == code)
                 .Where(d => string.Compare(d.calendarday.date, fromdate) >= 0)
                 .Where(d => string.Compare(d.calendarday.date, todate) <= 0)
@@ -302,8 +303,8 @@ namespace currentweather.Repository
                     throw new ArgumentException("Provided calendardayid does not fit the timestamp ("+ lTimestampDay + ")", nameof(iot_calendarday.id));
 
 
-            _context.iot_sample.Add(iot_sample);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_sample.Add(iot_sample);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, iot_sample.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -337,15 +338,15 @@ namespace currentweather.Repository
 
         public async Task<ActionResult<iot_sample>> Deleteiot_sample(long id)
         {
-            var iot_sample = await _context.iot_sample.FindAsync(id);
+            var iot_sample = await _dbContext.iot_sample.FindAsync(id);
             if (iot_sample == null)
             {
                 throw new InvalidOperationException("Record (" + _entity + ") not found");
                 //return NotFound();
             }
 
-            _context.iot_sample.Remove(iot_sample);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_sample.Remove(iot_sample);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -356,7 +357,7 @@ namespace currentweather.Repository
 
         public bool iot_sampleExists(long id)
         {
-            return _context.iot_sample.Any(e => e.id == id);
+            return _dbContext.iot_sample.Any(e => e.id == id);
         }
     }
 }

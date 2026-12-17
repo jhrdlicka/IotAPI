@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -6,16 +6,17 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
+using ker.Models;
 using Microsoft.AspNetCore.Http;
 using Google.Cloud.Diagnostics.AspNetCore;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Newtonsoft.Json;
-using currentweather.Hubs;
-using currentweather.Services;
+using ker.Hubs;
+using iot.Repository;
+using iot.Services;
 
-namespace currentweather
+namespace IotAPI
 {
 
 
@@ -77,16 +78,16 @@ namespace currentweather
                     sp.GetRequiredService<TuyaTokenService>()));
             services.AddScoped<TuyaDeviceService>();
 
-            services.AddDbContext<CurrentWeatherContext>(options =>
+            services.AddDbContext<DBContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
 
-            //  services.AddDbContext<CurrentWeatherContext>(opt =>
-            //   opt.UseInMemoryDatabase("CurrentWeather"));
+            //  services.AddDbContext<KerContext>(opt =>
+            //   opt.UseInMemoryDatabase("Ker"));
 
             //services.AddDefaultIdentity<IdentityUser>(
             //    options => options.SignIn.RequireConfirmedAccount = true)
             //    //                .AddRoles<IdentityRole>()
-            //    .AddEntityFrameworkStores<CurrentWeatherContext>();
+            //    .AddEntityFrameworkStores<KerContext>();
 
 
             services.AddControllers()    

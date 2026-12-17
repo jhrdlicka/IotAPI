@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 using System.Security.Claims;
 
-namespace currentweather.Controllers
+namespace ker.Controllers
 {
     [EnableCors]
     [Authorize]

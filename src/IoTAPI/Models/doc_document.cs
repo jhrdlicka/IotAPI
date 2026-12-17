@@ -1,6 +1,6 @@
-using System;
+﻿using System;
 
-namespace currentweather.Models
+namespace ker.Models
 {
     public partial class doc_document
     {

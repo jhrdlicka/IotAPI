@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 
-namespace currentweather.Services
+namespace iot.Services
 {
     public class TuyaDeviceService
     {
@@ -81,3 +81,4 @@ namespace currentweather.Services
         }
     }
 }
+

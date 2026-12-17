@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.Threading.Tasks;
-using currentweather.Services;
+using iot.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 
-namespace currentweather.Controllers
+namespace iot.Controllers
 {
     public class SetDhwOperatingModeRequest
     {

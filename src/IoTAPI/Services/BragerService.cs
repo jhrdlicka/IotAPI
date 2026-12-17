@@ -1,3 +1,11 @@
+﻿using iot.Models;
+using iot.Repository;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -5,15 +13,8 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using currentweather.Hubs;
-using currentweather.Models;
-using currentweather.Repository;
-using Microsoft.AspNetCore.SignalR;
-using Microsoft.Extensions.Configuration;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 
-namespace currentweather.Services
+namespace iot.Services
 {
     public class BragerStatus
     {
@@ -61,7 +62,7 @@ namespace currentweather.Services
         private DateTime _tokenExpiry = DateTime.MinValue;
         private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
 
-        public BragerService(HttpClient http, IConfiguration configuration, CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public BragerService(HttpClient http, IConfiguration configuration, DBContext context, IHubContext<ServerUpdateHub> hubContext)
         {
             _http = http;
             var section = configuration.GetSection("Brager");
@@ -160,19 +161,21 @@ namespace currentweather.Services
             var burnerPower = GetBurnerPower(parametersNode);
             var fuelLevel = GetDoubleAt(parametersNode, "P4", 8);
 
-            var boilerStatusCode = boilerStatusCodeFromText ?? boilerStatusCodeFromAnyText ?? boilerStatusCodeFromP4;
+            // Prefer telemetry code from P4 first; text is fallback only when telemetry is missing.
+            var boilerStatusCode = boilerStatusCodeFromP4 ?? boilerStatusCodeFromText ?? boilerStatusCodeFromAnyText;
 
-            // DasPell payload can keep P4.s16 at 2 for multiple sub-states; P5.s40 + P5.s0 differentiate phase.
+            // DasPell payload can keep P4.s16 at 2 for multiple sub-states; P5.s40 + P5.s0 + P4.v13 differentiate phase.
             var boilerPhaseCode = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P5", 40, "s", "v"));
             var boilerControllerState = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P5", 0, "s", "v"));
+            var boilerSubstateCode = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P4", 13, "v"));
             if (boilerStatusCode == 2 && boilerPhaseCode == 3)
                 boilerStatusCode = 4; // Cleaning
             else if (boilerStatusCode == 2 && boilerPhaseCode == 1 && boilerControllerState == 9)
                 boilerStatusCode = 3; // Ignition
-            else if (boilerStatusCode == 2 && boilerPhaseCode == 1)
+            else if (boilerStatusCode == 2 && boilerPhaseCode == 1 && boilerControllerState == 1 && boilerSubstateCode == 2 && (!burnerPower.HasValue || burnerPower.Value <= 1.0))
                 boilerStatusCode = 0; // Standby
 
-            var boilerStatus = boilerStatusText ?? MapBoilerStatus(boilerStatusCode);
+            var boilerStatus = MapBoilerStatus(boilerStatusCode) ?? boilerStatusText;
             boilerStatus = ResolveBoilerStatusByTelemetry(boilerStatus, burnerPower);
             boilerStatusCode = ParseBoilerStatusCode(boilerStatus) ?? boilerStatusCode;
             var dhwOperatingMode = MapDhwOperatingMode(dhwOperatingModeCode) ?? dhwOperatingModeCode?.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -515,7 +518,7 @@ namespace currentweather.Services
             if (lowered.Contains("ignition") || lowered.Contains("zapal") || lowered.Contains("rozpal"))
                 return 3;
 
-            if (lowered.Contains("cleaning") || lowered.Contains("czyszc") || lowered.Contains("čist") || lowered.Contains("cist"))
+            if (lowered.Contains("cleaning") || lowered.Contains("czyszc") || lowered.Contains("ÄŤist") || lowered.Contains("cist"))
                 return 4;
 
             if (lowered.Contains("work") || lowered.Contains("praca") || lowered.Contains("provoz"))
@@ -541,20 +544,20 @@ namespace currentweather.Services
                 case "damping":
                 case "wygaszanie":
                 case "dohasanie":
-                case "dohasínání":
+                case "dohasĂ­nĂˇnĂ­":
                 case "dohasinani":
                     return 2;
 
                 case "ignition":
                 case "zapalanie":
                 case "rozpalanie":
-                case "zapalování":
+                case "zapalovĂˇnĂ­":
                 case "zapalovani":
                     return 3;
 
                 case "cleaning":
                 case "czyszczenie":
-                case "čištění":
+                case "ÄŤiĹˇtÄ›nĂ­":
                 case "cisteni":
                     return 4;
 

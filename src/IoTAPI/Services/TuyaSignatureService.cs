@@ -1,8 +1,8 @@
-using System;
+﻿using System;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace currentweather.Services
+namespace iot.Services
 {
     public class TuyaSignatureService
     {
@@ -47,3 +47,4 @@ namespace currentweather.Services
         }
     }
 }
+

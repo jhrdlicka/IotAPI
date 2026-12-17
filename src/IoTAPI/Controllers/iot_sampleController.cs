@@ -1,18 +1,16 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using Microsoft.AspNetCore.Cors;
+﻿using iot.Models;
+using iot.Repository;
+using ker.Hubs;
+using ker.Models;
 using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using Newtonsoft.Json;
-using currentweather.Repository;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
-namespace currentweather.Controllers
+namespace iot.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -22,15 +20,15 @@ namespace currentweather.Controllers
     [ApiController]
     public class iot_sampleController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private Iiot_sampleRepository _iot_sampleRepository;
 
-        public iot_sampleController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_sampleController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
-            _iot_sampleRepository = new iot_sampleRepository(_context, _hubContext);
+            _iot_sampleRepository = new iot_sampleRepository(_dbContext, _hubContext);
         }
 
         // GET: api/iot_sample
@@ -126,3 +124,4 @@ namespace currentweather.Controllers
         }
     }
 }
+

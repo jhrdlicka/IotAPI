@@ -9,7 +9,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Threading.Tasks;
 
-namespace currentweather.Controllers
+namespace ker.Controllers
 {
     [EnableCors]
     [AllowAnonymous, Route("account")]

@@ -4,35 +4,36 @@ using System.Threading.Tasks;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using currentweather.Hubs;
+using iot.Models;
+using ker.Models;
+using ker.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
 
 
-namespace currentweather.Repository
+namespace iot.Repository
 {
     public class iot_deviceRepository : Iiot_deviceRepository
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
 
-        public iot_deviceRepository(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_deviceRepository(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "iot_device";
         }
 
         public async Task<ActionResult<IEnumerable<iot_device>>> Getiot_device()
         {
-            return await _context.iot_device.ToListAsync();
+            return await _dbContext.iot_device.ToListAsync();
         }
 
         public async Task<ActionResult<iot_device>> Getiot_device(long id)
         {
-            var iot_device = await _context.iot_device.FindAsync(id);
+            var iot_device = await _dbContext.iot_device.FindAsync(id);
 
             return iot_device;
         }
@@ -42,7 +43,7 @@ namespace currentweather.Repository
             if (pDeviceCode == null)
                 return null;
 
-            var iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
+            var iot_device = await _dbContext.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
 
             if ((iot_device == null) && (pCreateIfNotExists))
             {
@@ -54,7 +55,7 @@ namespace currentweather.Repository
                     devicetypenm = "TEMPSENSOR"
                 });
 
-                iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
+                iot_device = await _dbContext.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
             }
 
             return iot_device;
@@ -63,9 +64,9 @@ namespace currentweather.Repository
         public async Task<ActionResult<iot_device>> Putiot_device(long id, iot_device iot_device)
         {
 
-            _context.Entry(iot_device).State = EntityState.Modified;
+            _dbContext.Entry(iot_device).State = EntityState.Modified;
 
-            await _context.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.UPDATE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -76,8 +77,8 @@ namespace currentweather.Repository
 
         public async Task<ActionResult<iot_device>> Postiot_device(iot_device iot_device)
         {
-            _context.iot_device.Add(iot_device);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_device.Add(iot_device);
+            await _dbContext.SaveChangesAsync();
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, iot_device.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
             await _hubContext.Clients.All.SendAsync(lMsg.entity, lJson);
@@ -88,8 +89,8 @@ namespace currentweather.Repository
 
         public async Task<ActionResult<iot_device>> Copyiot_device(long sourceid, long? masterdeviceid)
         {
-            var sourcedevice = await _context.iot_device.FindAsync(sourceid);
-            var subdevices = await _context.iot_device.Where(d => d.masterdeviceid == sourcedevice.id).ToListAsync();
+            var sourcedevice = await _dbContext.iot_device.FindAsync(sourceid);
+            var subdevices = await _dbContext.iot_device.Where(d => d.masterdeviceid == sourcedevice.id).ToListAsync();
 
             var newdevice = new iot_device();
             sourcedevice.CopyAllPropertiesTo(newdevice);
@@ -109,8 +110,8 @@ namespace currentweather.Repository
             iot_device newdevice = (ObjectResult)lResult.Result;
             */
 
-            _context.iot_device.Add(newdevice);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_device.Add(newdevice);
+            await _dbContext.SaveChangesAsync();
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, newdevice.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
             await _hubContext.Clients.All.SendAsync(lMsg.entity, lJson);
@@ -126,26 +127,26 @@ namespace currentweather.Repository
 
         public async Task<ActionResult<iot_device>> Deleteiot_device(long id)
         {
-            var iot_device = await _context.iot_device.FindAsync(id);
+            var iot_device = await _dbContext.iot_device.FindAsync(id);
             if (iot_device == null)
                 return null;
 
             // Detach subdevices from this master device
-            var subdevices = await _context.iot_device.Where(d => d.masterdeviceid == id).ToListAsync();
+            var subdevices = await _dbContext.iot_device.Where(d => d.masterdeviceid == id).ToListAsync();
             foreach (var subdevice in subdevices)
             {
                 subdevice.masterdeviceid = null;
             }
 
             // Remove dependent tasks explicitly (FK is not configured for cascade)
-            var tasks = await _context.iot_task.Where(t => t.deviceid == id).ToListAsync();
+            var tasks = await _dbContext.iot_task.Where(t => t.deviceid == id).ToListAsync();
             if (tasks.Count > 0)
             {
-                _context.iot_task.RemoveRange(tasks);
+                _dbContext.iot_task.RemoveRange(tasks);
             }
 
-            _context.iot_device.Remove(iot_device);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_device.Remove(iot_device);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -156,7 +157,7 @@ namespace currentweather.Repository
 
         public bool iot_deviceExists(long id)
         {
-            return _context.iot_device.Any(e => e.id == id);
+            return _dbContext.iot_device.Any(e => e.id == id);
         }
 
     }

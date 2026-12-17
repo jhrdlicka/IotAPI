@@ -1,15 +1,16 @@
-﻿using System;
+﻿using iot.Models;
+using iot.Repository;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using currentweather.Models;
-using Microsoft.AspNetCore.Cors;
-using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
-using Microsoft.AspNetCore.SignalR;
-using currentweather.Repository;
 
-namespace currentweather.Controllers
+namespace iot.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -19,15 +20,15 @@ namespace currentweather.Controllers
     [ApiController]
     public class iot_taskController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private Iiot_taskRepository _iot_taskRepository;
 
-        public iot_taskController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_taskController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
-            _iot_taskRepository = new iot_taskRepository(_context, _hubContext);
+            _iot_taskRepository = new iot_taskRepository(_dbContext, _hubContext);
         }
 
         // GET: api/iot_task
@@ -124,3 +125,4 @@ namespace currentweather.Controllers
         }
     }
 }
+

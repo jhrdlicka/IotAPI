@@ -1,9 +1,9 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
-namespace currentweather.Services
+namespace iot.Services
 {
     public class TuyaOptions
     {
@@ -180,3 +180,4 @@ namespace currentweather.Services
         public string Code { get; }
     }
 }
+

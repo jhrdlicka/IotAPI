@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using currentweather.Models;
+using iot.Models;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 
-namespace currentweather.Repository
+namespace iot.Repository
 {
     public interface Iiot_calendardayRepository
     {
@@ -17,4 +17,3 @@ namespace currentweather.Repository
         public bool iot_calendardayExists(long id);
     }
 }
-

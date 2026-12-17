@@ -4,37 +4,38 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using currentweather.Hubs;
+using iot.Models;
+using ker.Models;
+using ker.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
 
-namespace currentweather.Repository
+namespace iot.Repository
 {
     public class iot_logRepository : Iiot_logRepository
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
         private Iiot_calendardayRepository _iot_calendardayRepository;
 
-        public iot_logRepository(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_logRepository(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "iot_log";
-            _iot_calendardayRepository = new iot_calendardayRepository(_context, _hubContext); 
+            _iot_calendardayRepository = new iot_calendardayRepository(_dbContext, _hubContext); 
         }
 
         public async Task<ActionResult<IEnumerable<iot_log>>> Getiot_log()
         {
-            return await _context.iot_log.ToListAsync();
+            return await _dbContext.iot_log.ToListAsync();
         }
 
         public Task<bool> Getiot_log(long id, out iot_log iot_log)
         {
 
-            iot_log = _context.iot_log.SingleOrDefault(x => x.id == id);
+            iot_log = _dbContext.iot_log.SingleOrDefault(x => x.id == id);
 
             return Task.FromResult(iot_log != null);
         }
@@ -46,11 +47,11 @@ namespace currentweather.Repository
                 throw new ArgumentException("Provided object does not fit the ID", nameof(id));
             }
 
-            _context.Entry(iot_log).State = EntityState.Modified;
+            _dbContext.Entry(iot_log).State = EntityState.Modified;
 
             try
             {
-                await _context.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -92,8 +93,8 @@ namespace currentweather.Repository
                 if (iot_log.calendardayid != iot_calendarday.id)
                 throw new ArgumentException("Provided calendardayid does not fit the timestamp (" + lTimestampDay + ")", nameof(iot_calendarday.id));
 
-            _context.iot_log.Add(iot_log);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_log.Add(iot_log);
+            await _dbContext.SaveChangesAsync();
 
             iot_log.device = null;
             iot_log.calendarday = null;
@@ -112,7 +113,7 @@ namespace currentweather.Repository
             if (pDeviceCode == null)
                 throw new System.ArgumentNullException("pDeviceCode");
 
-            var iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
+            var iot_device = await _dbContext.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
 
             if (iot_device == null)
                 throw new InvalidOperationException("Record (iot_device) not found"); 
@@ -135,14 +136,14 @@ namespace currentweather.Repository
 
         public async Task<string> Deleteolderiot_log(int days)
         {
-            var lIot_log = _context.iot_log.Where(e => e.timestamp < DateTime.UtcNow.AddDays(-days));
+            var lIot_log = _dbContext.iot_log.Where(e => e.timestamp < DateTime.UtcNow.AddDays(-days));
             long lDeletedRows = lIot_log.Count();
-            _context.iot_log.RemoveRange(lIot_log);
+            _dbContext.iot_log.RemoveRange(lIot_log);
 
-            await _context.SaveChangesAsync();
+            await _dbContext.SaveChangesAsync();
 
 /*
-            var lLogitems = _context.iot_log.Where(e => e.timestamp < DateTime.UtcNow.AddDays(-days));
+            var lLogitems = _dbContext.iot_log.Where(e => e.timestamp < DateTime.UtcNow.AddDays(-days));
             foreach (iot_log lLogitem in lLogitems)
             {
                 await Deleteiot_log(lLogitem.id);
@@ -159,14 +160,14 @@ namespace currentweather.Repository
 
         public async Task<ActionResult<iot_log>> Deleteiot_log(long id)
         {
-            var iot_log = await _context.iot_log.FindAsync(id);
+            var iot_log = await _dbContext.iot_log.FindAsync(id);
             if (iot_log == null)
             {
                 throw new InvalidOperationException("Record (" + _entity + ") not found");
             }
 
-            _context.iot_log.Remove(iot_log);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_log.Remove(iot_log);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -177,7 +178,7 @@ namespace currentweather.Repository
 
         public bool iot_logExists(long id)
         {
-            return _context.iot_log.Any(e => e.id == id);
+            return _dbContext.iot_log.Any(e => e.id == id);
         }
     }
 }

@@ -1,25 +1,15 @@
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+using iot.Models;
+using ker.Models;
 using Identity.Models;
 
-namespace currentweather.Models
+namespace ker.Models
 {
-    public partial class CurrentWeatherContext : IdentityDbContext<AppUser>
+    public partial class DBContext : IdentityDbContext<AppUser>
     {
-        public IConfiguration Configuration { get; }
-
-        public CurrentWeatherContext(DbContextOptions<CurrentWeatherContext> options, IConfiguration configuration) : base(options)
+        public DBContext(DbContextOptions<DBContext> options) : base(options)
         {
-            Configuration = configuration;
-        }
-
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        {
-            if (!optionsBuilder.IsConfigured)
-            {
-                optionsBuilder.UseSqlServer(Configuration.GetConnectionString("DefaultConnection"));
-            }
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -196,3 +186,4 @@ namespace currentweather.Models
         public virtual DbSet<iot_log> iot_log { get; set; }
     }
 }
+

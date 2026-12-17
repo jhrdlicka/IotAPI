@@ -1,14 +1,15 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using currentweather.Models;
-using Microsoft.AspNetCore.Cors;
+﻿using iot.Models;
+using iot.Repository;
+using ker.Hubs;
+using ker.Models;
 using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
-using currentweather.Repository;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
-namespace currentweather.Controllers
+namespace iot.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -18,15 +19,15 @@ namespace currentweather.Controllers
     [ApiController]
     public class iot_deviceController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private Iiot_deviceRepository _iot_deviceRepository;
 
-        public iot_deviceController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_deviceController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
-            _iot_deviceRepository = new iot_deviceRepository(_context, _hubContext);
+            _iot_deviceRepository = new iot_deviceRepository(_dbContext, _hubContext);
         }
 
         // GET: api/iot_device
@@ -83,3 +84,4 @@ namespace currentweather.Controllers
         }
     }
 }
+

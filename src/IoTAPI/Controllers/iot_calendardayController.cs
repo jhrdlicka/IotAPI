@@ -1,15 +1,16 @@
-﻿using System;
+﻿using iot.Models;
+using iot.Repository;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using currentweather.Models;
-using Microsoft.AspNetCore.Cors;
-using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
-using Microsoft.AspNetCore.SignalR;
-using currentweather.Repository;
 
-namespace currentweather.Controllers
+namespace iot.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -19,15 +20,15 @@ namespace currentweather.Controllers
     [ApiController]
     public class iot_calendardayController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private Iiot_calendardayRepository _iot_calendardayRepository;
 
-        public iot_calendardayController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_calendardayController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
-            _iot_calendardayRepository = new iot_calendardayRepository(_context, _hubContext);
+            _iot_calendardayRepository = new iot_calendardayRepository(_dbContext, _hubContext);
 
         }
 
@@ -89,3 +90,4 @@ namespace currentweather.Controllers
         }
     }
 }
+

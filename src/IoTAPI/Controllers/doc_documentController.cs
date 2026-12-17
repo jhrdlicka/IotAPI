@@ -5,14 +5,14 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
+using ker.Models;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
+using ker.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
 
-namespace currentweather.Controllers
+namespace ker.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -22,13 +22,13 @@ namespace currentweather.Controllers
     [ApiController]
     public class doc_documentController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
 
-        public doc_documentController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public doc_documentController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "doc_document";
 
@@ -38,14 +38,14 @@ namespace currentweather.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<doc_document>>> Getdoc_document()
         {
-            return await _context.doc_document.ToListAsync();
+            return await _dbContext.doc_document.ToListAsync();
         }
 
         // GET: api/doc_document/5
         [HttpGet("{id}")]
         public async Task<ActionResult<doc_document>> Getdoc_document(long id)
         {
-            var doc_document = await _context.doc_document.FindAsync(id);
+            var doc_document = await _dbContext.doc_document.FindAsync(id);
 
             if (doc_document == null)
             {
@@ -66,11 +66,11 @@ namespace currentweather.Controllers
                 return BadRequest();
             }
 
-            _context.Entry(doc_document).State = EntityState.Modified;
+            _dbContext.Entry(doc_document).State = EntityState.Modified;
 
             try
             {
-                await _context.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -97,8 +97,8 @@ namespace currentweather.Controllers
         [HttpPost]
         public async Task<ActionResult<doc_document>> Postdoc_document(doc_document doc_document)
         {
-            _context.doc_document.Add(doc_document);
-            await _context.SaveChangesAsync();
+            _dbContext.doc_document.Add(doc_document);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, doc_document.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -111,14 +111,14 @@ namespace currentweather.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<doc_document>> Deletedoc_document(long id)
         {
-            var doc_document = await _context.doc_document.FindAsync(id);
+            var doc_document = await _dbContext.doc_document.FindAsync(id);
             if (doc_document == null)
             {
                 return NotFound();
             }
 
-            _context.doc_document.Remove(doc_document);
-            await _context.SaveChangesAsync();
+            _dbContext.doc_document.Remove(doc_document);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -129,7 +129,7 @@ namespace currentweather.Controllers
 
         private bool doc_documentExists(long id)
         {
-            return _context.doc_document.Any(e => e.id == id);
+            return _dbContext.doc_document.Any(e => e.id == id);
         }
     }
 }

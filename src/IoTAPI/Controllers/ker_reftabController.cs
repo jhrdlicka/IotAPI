@@ -1,18 +1,16 @@
-﻿using System;
+﻿using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using Microsoft.AspNetCore.Cors;
-using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
-using Microsoft.AspNetCore.SignalR;
-using Newtonsoft.Json;
 
-namespace currentweather.Controllers
+namespace ker.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -22,13 +20,13 @@ namespace currentweather.Controllers
     [ApiController]
     public class ker_reftabController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
 
-        public ker_reftabController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public ker_reftabController(DBContext dbContext , IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "ker_reftab";
 
@@ -38,14 +36,14 @@ namespace currentweather.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ker_reftab>>> Getker_reftab()
         {
-            return await _context.ker_reftab.ToListAsync();
+            return await _dbContext.ker_reftab.ToListAsync();
         }
 
         // GET: api/ker_reftab/5
         [HttpGet("{id}")]
         public async Task<ActionResult<ker_reftab>> Getker_reftab(long id)
         {
-            var ker_reftab = await _context.ker_reftab.FindAsync(id);
+            var ker_reftab = await _dbContext.ker_reftab.FindAsync(id);
 
             if (ker_reftab == null)
             {
@@ -66,11 +64,11 @@ namespace currentweather.Controllers
                 return BadRequest();
             }
 
-            _context.Entry(ker_reftab).State = EntityState.Modified;
+            _dbContext.Entry(ker_reftab).State = EntityState.Modified;
 
             try
             {
-                await _context.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -97,8 +95,8 @@ namespace currentweather.Controllers
         [HttpPost]
         public async Task<ActionResult<ker_reftab>> Postker_reftab(ker_reftab ker_reftab)
         {
-            _context.ker_reftab.Add(ker_reftab);
-            await _context.SaveChangesAsync();
+            _dbContext.ker_reftab.Add(ker_reftab);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, ker_reftab.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -111,14 +109,14 @@ namespace currentweather.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<ker_reftab>> Deleteker_reftab(long id)
         {
-            var ker_reftab = await _context.ker_reftab.FindAsync(id);
+            var ker_reftab = await _dbContext.ker_reftab.FindAsync(id);
             if (ker_reftab == null)
             {
                 return NotFound();
             }
 
-            _context.ker_reftab.Remove(ker_reftab);
-            await _context.SaveChangesAsync();
+            _dbContext.ker_reftab.Remove(ker_reftab);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -129,7 +127,7 @@ namespace currentweather.Controllers
 
         private bool ker_reftabExists(long id)
         {
-            return _context.ker_reftab.Any(e => e.id == id);
+            return _dbContext.ker_reftab.Any(e => e.id == id);
         }
     }
 }

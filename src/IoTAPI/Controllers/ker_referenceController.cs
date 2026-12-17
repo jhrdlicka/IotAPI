@@ -5,14 +5,14 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
+using ker.Models;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Authorization;
-using currentweather.Hubs;
+using ker.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Newtonsoft.Json;
 
-namespace currentweather.Controllers
+namespace ker.Controllers
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
@@ -22,13 +22,13 @@ namespace currentweather.Controllers
     [ApiController]
     public class ker_referenceController : ControllerBase
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
 
-        public ker_referenceController(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public ker_referenceController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "ker_reference";
         }
@@ -37,14 +37,14 @@ namespace currentweather.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ker_reference>>> Getker_reference()
         {
-            return await _context.ker_reference.ToListAsync();
+            return await _dbContext.ker_reference.ToListAsync();
         }
 
         // GET: api/ker_reference/5
         [HttpGet("{id}")]
         public async Task<ActionResult<ker_reference>> Getker_reference(long id)
         {
-            var ker_reference = await _context.ker_reference.FindAsync(id);
+            var ker_reference = await _dbContext.ker_reference.FindAsync(id);
 
             if (ker_reference == null)
             {
@@ -58,7 +58,7 @@ namespace currentweather.Controllers
         [HttpGet("reftabnm/{reftabnm}")]
         public async Task<ActionResult<IEnumerable<ker_reference>>> Getker_reference_reftabnm(string reftabnm)
         {
-            return await _context.ker_reference
+            return await _dbContext.ker_reference
                 .Where(e => e.reftabnm == reftabnm)
                 .ToListAsync();
         }
@@ -75,11 +75,11 @@ namespace currentweather.Controllers
                 return BadRequest();
             }
 
-            _context.Entry(ker_reference).State = EntityState.Modified;
+            _dbContext.Entry(ker_reference).State = EntityState.Modified;
 
             try
             {
-                await _context.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -106,8 +106,8 @@ namespace currentweather.Controllers
         [HttpPost]
         public async Task<ActionResult<ker_reference>> Postker_reference(ker_reference ker_reference)
         {
-            _context.ker_reference.Add(ker_reference);
-            await _context.SaveChangesAsync();
+            _dbContext.ker_reference.Add(ker_reference);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.INSERT, ker_reference.id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -120,14 +120,14 @@ namespace currentweather.Controllers
         [HttpDelete("{id}")]
         public async Task<ActionResult<ker_reference>> Deleteker_reference(long id)
         {
-            var ker_reference = await _context.ker_reference.FindAsync(id);
+            var ker_reference = await _dbContext.ker_reference.FindAsync(id);
             if (ker_reference == null)
             {
                 return NotFound();
             }
 
-            _context.ker_reference.Remove(ker_reference);
-            await _context.SaveChangesAsync();
+            _dbContext.ker_reference.Remove(ker_reference);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -138,7 +138,8 @@ namespace currentweather.Controllers
 
         private bool ker_referenceExists(long id)
         {
-            return _context.ker_reference.Any(e => e.id == id);
+            return _dbContext.ker_reference.Any(e => e.id == id);
         }
     }
 }
+

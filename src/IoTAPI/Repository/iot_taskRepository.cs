@@ -1,40 +1,40 @@
-﻿using System;
-using System.Threading;
+﻿using iot.Models;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using currentweather.Models;
-using currentweather.Hubs;
-using Microsoft.AspNetCore.SignalR;
-using Newtonsoft.Json;
 
-namespace currentweather.Repository
+namespace iot.Repository
 {
     public class iot_taskRepository : Iiot_taskRepository
     {
-        private readonly CurrentWeatherContext _context;
+        private readonly DBContext _dbContext;
         private readonly IHubContext<ServerUpdateHub> _hubContext;
         private readonly string _entity;
         private Iiot_calendardayRepository _iot_calendardayRepository;
 
-        public iot_taskRepository(CurrentWeatherContext context, IHubContext<ServerUpdateHub> hubContext)
+        public iot_taskRepository(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
         {
-            _context = context;
+            _dbContext = dbContext;
             _hubContext = hubContext;
             _entity = "iot_task";
-            _iot_calendardayRepository = new iot_calendardayRepository(_context, _hubContext);
+            _iot_calendardayRepository = new iot_calendardayRepository(_dbContext, _hubContext);
         }
 
         public async Task<ActionResult<IEnumerable<iot_task>>> Getiot_task()
         {
-            return await _context.iot_task.ToListAsync();
+            return await _dbContext.iot_task.ToListAsync();
         }
 
         public async Task<ActionResult<iot_task>> Getiot_task(long id)
         {
-            var iot_task = await _context.iot_task.FindAsync(id);
+            var iot_task = await _dbContext.iot_task.FindAsync(id);
 
             return iot_task;
         }
@@ -42,7 +42,7 @@ namespace currentweather.Repository
         public async Task<ActionResult<IEnumerable<iot_task>>> Getiot_task_devicecode(String code)
         {
             var getstatuses = new string[] { "SCHEDULED", "ACCEPTED" };
-            var tasks = _context.iot_task
+            var tasks = _dbContext.iot_task
                     .Where(d => d.device.code == code)
                     .Where(d => !d.completed.HasValue)
                     .Where(d => getstatuses.Any(s => d.taskstatusnm == s));
@@ -59,11 +59,11 @@ namespace currentweather.Repository
                 //return BadRequest();
             }
 
-            _context.Entry(iot_task).State = EntityState.Modified;
+            _dbContext.Entry(iot_task).State = EntityState.Modified;
 
             try
             {
-                await _context.SaveChangesAsync();
+                await _dbContext.SaveChangesAsync();
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -88,7 +88,7 @@ namespace currentweather.Repository
 
         public Task<IActionResult> Putiot_task_completed(long id, iot_task iot_task)
         {
-            iot_task = _context.iot_task.Where(d => d.id == id).FirstOrDefault();
+            iot_task = _dbContext.iot_task.Where(d => d.id == id).FirstOrDefault();
             iot_task.completed = DateTime.UtcNow;
             iot_task.taskstatusnm = "COMPLETED";
 
@@ -97,7 +97,7 @@ namespace currentweather.Repository
 
         public Task<IActionResult> Putiot_task_accepted(long id, iot_task iot_task)
         {
-            iot_task = _context.iot_task.Where(d => d.id == id).FirstOrDefault();
+            iot_task = _dbContext.iot_task.Where(d => d.id == id).FirstOrDefault();
             iot_task.accepted = DateTime.UtcNow;
             iot_task.taskstatusnm = "ACCEPTED";
 
@@ -107,7 +107,7 @@ namespace currentweather.Repository
         public Task<IActionResult> Putiot_task_failed(long id, iot_task iot_task)
         {
 
-            iot_task = _context.iot_task.Where(d => d.id == id).FirstOrDefault();
+            iot_task = _dbContext.iot_task.Where(d => d.id == id).FirstOrDefault();
             iot_task.completed = DateTime.UtcNow;
             iot_task.taskstatusnm = "FAILED";
 
@@ -119,8 +119,8 @@ namespace currentweather.Repository
             if (!iot_task.scheduled.HasValue)
                 iot_task.scheduled = DateTime.UtcNow;
 
-            _context.iot_task.Add(iot_task);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_task.Add(iot_task);
+            await _dbContext.SaveChangesAsync();
 
             iot_task.device = null;
 
@@ -137,7 +137,7 @@ namespace currentweather.Repository
         {
             var iot_task = new iot_task();
 
-            var device = _context.iot_device.Where(d => d.code == code).FirstOrDefault();
+            var device = _dbContext.iot_device.Where(d => d.code == code).FirstOrDefault();
 
             iot_task.deviceid = device.id;
             iot_task.taskstatusnm = "SCHEDULED";
@@ -154,7 +154,7 @@ namespace currentweather.Repository
                 return null;
                 //return NotFound();
 
-            var iot_device = await _context.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
+            var iot_device = await _dbContext.iot_device.Where(d => d.code == pDeviceCode).FirstOrDefaultAsync();
 
             if (iot_device == null)
                 return null;
@@ -175,15 +175,15 @@ namespace currentweather.Repository
 
         public async Task<ActionResult<iot_task>> Deleteiot_task(long id)
         {
-            var iot_task = await _context.iot_task.FindAsync(id);
+            var iot_task = await _dbContext.iot_task.FindAsync(id);
             if (iot_task == null)
             {
                 throw new InvalidOperationException("Record (" + _entity + ") not found");
                 //return NotFound();
             }
 
-            _context.iot_task.Remove(iot_task);
-            await _context.SaveChangesAsync();
+            _dbContext.iot_task.Remove(iot_task);
+            await _dbContext.SaveChangesAsync();
 
             var lMsg = new ServerUpdateHubMsg(_entity, ServerUpdateHubMsg.TOperation.DELETE, id);
             var lJson = JsonConvert.SerializeObject(lMsg);
@@ -194,7 +194,7 @@ namespace currentweather.Repository
 
         public bool iot_taskExists(long id)
         {
-            return _context.iot_task.Any(e => e.id == id);
+            return _dbContext.iot_task.Any(e => e.id == id);
         }
     }
 }

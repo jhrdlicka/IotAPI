@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 
-namespace currentweather.Hubs
+namespace ker.Hubs
 {
     [AllowAnonymous]
     //    [Authorize(Policy = "PCMUsersOnly")]
