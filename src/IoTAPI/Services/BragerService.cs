@@ -174,6 +174,8 @@ namespace iot.Services
                 boilerStatusCode = 3; // Ignition
             else if (boilerStatusCode == 2 && boilerPhaseCode == 1 && boilerControllerState == 1 && boilerSubstateCode == 2 && (!burnerPower.HasValue || burnerPower.Value <= 1.0))
                 boilerStatusCode = 0; // Standby
+            else if (boilerStatusCode == 2 && burnerPower.HasValue && burnerPower.Value > 1.0)
+                boilerStatusCode = 1; // Work
 
             var boilerStatus = MapBoilerStatus(boilerStatusCode) ?? boilerStatusText;
             boilerStatus = ResolveBoilerStatusByTelemetry(boilerStatus, burnerPower);
@@ -457,11 +459,18 @@ namespace iot.Services
 
         private static string ResolveBoilerStatusByTelemetry(string boilerStatus, double? burnerPower)
         {
-            if (!string.Equals(boilerStatus, "Standby", StringComparison.OrdinalIgnoreCase))
+            if (!burnerPower.HasValue)
                 return boilerStatus;
 
-            if (burnerPower.HasValue && burnerPower.Value > 1.0)
-                return "Work";
+            // Real burner output means active work even if state code lags in telemetry.
+            if (burnerPower.Value > 1.0)
+            {
+                if (string.Equals(boilerStatus, "Standby", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(boilerStatus, "Damping", StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Work";
+                }
+            }
 
             return boilerStatus;
         }

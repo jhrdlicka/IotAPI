@@ -9,6 +9,14 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Content Remove="BragerTestData\cleaning.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="BragerTestData\cleaning.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Google.Apis.Auth" Version="1.49.0" />
     <PackageReference Include="Google.Cloud.Diagnostics.AspNetCore" Version="4.1.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="3.1.9" />
