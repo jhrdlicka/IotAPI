@@ -1,3 +1,9 @@
 <Solution>
   <Project Path="src/IoTAPI/IoTAPI.csproj" />
+  <Folder Name="Doc">
+    <File Path="Doc/README.md" />
+    <File Path="Doc/Brager.md" />
+    <File Path="Doc/Solax.md" />
+    <File Path="Doc/Tuya.md" />
+  </Folder>
 </Solution>

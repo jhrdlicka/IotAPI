@@ -20,10 +20,12 @@ namespace iot.Controllers
         const long PlantId = 1628417331580379145;
 
         private readonly SolaxService _solax;
+        private readonly SolaxSamplerService _sampler;
 
-        public solaxController(SolaxService solax)
+        public solaxController(SolaxService solax, SolaxSamplerService sampler)
         {
             _solax = solax;
+            _sampler = sampler;
         }
 
         [AllowAnonymous]
@@ -116,6 +118,27 @@ namespace iot.Controllers
             {
                 var payload = await _solax.GetDeviceHistoryAsync(snList, deviceType ?? DeviceTypeInverter, businessType ?? BusinessTypePV, startTime, endTime, timeInterval, requestSnType);
                 return Ok(WrapSuccess(payload));
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpPost("status-to-samples")]
+        public async Task<IActionResult> SaveStatusToSamples()
+        {
+            try
+            {
+                var result = await _sampler.SaveSamplesAsync();
+                return Ok(new
+                {
+                    success = result.success,
+                    source = "solax",
+                    data = result,
+                    error = (object)null
+                });
             }
             catch (Exception ex)
             {

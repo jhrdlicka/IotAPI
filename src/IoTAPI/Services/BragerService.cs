@@ -166,15 +166,15 @@ namespace iot.Services
 
             // DasPell payload can keep P4.s16 at 2 for multiple sub-states; P5.s40 + P5.s0 + P4.v13 differentiate phase.
             var boilerPhaseCode = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P5", 40, "s", "v"));
-            var boilerControllerState = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P5", 0, "s", "v"));
+            var boilerControllerState = GetDoubleAt(parametersNode, "P5", 0, "s", "v");
             var boilerSubstateCode = NormalizeDiscreteCode(GetDoubleAt(parametersNode, "P4", 13, "v"));
             if (boilerStatusCode == 2 && boilerPhaseCode == 3)
                 boilerStatusCode = 4; // Cleaning
-            else if (boilerStatusCode == 2 && boilerPhaseCode == 1 && boilerControllerState == 9)
-                boilerStatusCode = 3; // Ignition
+            else if (boilerStatusCode == 2 && boilerControllerState == 9)
+                boilerStatusCode = 3; // Ignition (P5.s0==9 is primary signal, independent of burnerPower)
             else if (boilerStatusCode == 2 && boilerPhaseCode == 1 && boilerControllerState == 1 && boilerSubstateCode == 2 && (!burnerPower.HasValue || burnerPower.Value <= 1.0))
                 boilerStatusCode = 0; // Standby
-            else if (boilerStatusCode == 2 && burnerPower.HasValue && burnerPower.Value > 1.0)
+            else if (boilerStatusCode == 2 && burnerPower.HasValue && burnerPower.Value > 1.0 && boilerControllerState != 9)
                 boilerStatusCode = 1; // Work
 
             var boilerStatus = MapBoilerStatus(boilerStatusCode) ?? boilerStatusText;
