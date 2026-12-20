@@ -14,10 +14,12 @@ namespace iot.Controllers
     public class iot_tuyaController : ControllerBase
     {
         private readonly TuyaDeviceService _tuya;
+        private readonly TuyaSamplerService _sampler;
 
-        public iot_tuyaController(TuyaDeviceService tuya)
+        public iot_tuyaController(TuyaDeviceService tuya, TuyaSamplerService sampler)
         {
             _tuya = tuya;
+            _sampler = sampler;
         }
 
         [AllowAnonymous]
@@ -71,6 +73,21 @@ namespace iot.Controllers
             try
             {
                 var result = await _tuya.SendCommandsAsync(deviceId, request);
+                return Ok(new ApiSuccessResponse<object> { Data = result });
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpPost("status-to-samples")]
+        public async Task<IActionResult> SaveStatusToSamples()
+        {
+            try
+            {
+                var result = await _sampler.SaveSamplesAsync();
                 return Ok(new ApiSuccessResponse<object> { Data = result });
             }
             catch (Exception ex)

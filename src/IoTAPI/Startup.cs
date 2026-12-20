@@ -80,6 +80,7 @@ namespace IotAPI
                     sp.GetRequiredService<TuyaSignatureService>(),
                     sp.GetRequiredService<TuyaTokenService>()));
             services.AddScoped<TuyaDeviceService>();
+            services.AddScoped<TuyaSamplerService>();
 
             services.AddDbContext<DBContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
