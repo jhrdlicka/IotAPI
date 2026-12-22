@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using iot.Models;
-using iot.Repository;
-using ker.Hubs;
 using ker.Models;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Newtonsoft.Json.Linq;
 
@@ -29,13 +26,13 @@ namespace iot.Services
     {
         private readonly SolaxService _solax;
         private readonly DBContext _db;
-        private readonly IHubContext<ServerUpdateHub> _hub;
+        private readonly IotSampleService _sampleService;
 
-        public SolaxSamplerService(SolaxService solax, DBContext db, IHubContext<ServerUpdateHub> hub)
+        public SolaxSamplerService(SolaxService solax, DBContext db, IotSampleService sampleService)
         {
             _solax = solax;
             _db = db;
-            _hub = hub;
+            _sampleService = sampleService;
         }
 
         public async Task<SolaxSamplerResult> SaveSamplesAsync()
@@ -44,8 +41,6 @@ namespace iot.Services
             {
                 timestamp = DateTime.UtcNow
             };
-
-            var sampleRepo = new iot_sampleRepository(_db, _hub);
 
             // 1. Find all SOLAX master devices
             var masterDevices = await _db.iot_device
@@ -143,7 +138,7 @@ namespace iot.Services
 
                         try
                         {
-                            var saved = await sampleRepo.Postiot_sample_devicecode(def.device.code, sample, true);
+                            var saved = await _sampleService.SaveByDeviceCodeAsync(def.device.code, sample, true);
                             if (saved?.Value != null)
                                 result.saved++;
                             else

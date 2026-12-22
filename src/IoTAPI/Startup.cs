@@ -80,6 +80,7 @@ namespace IotAPI
                     sp.GetRequiredService<TuyaTokenService>()));
             services.AddScoped<TuyaDeviceService>();
             services.AddScoped<TuyaSamplerService>();
+            services.AddScoped<IotSampleService>();
 
             services.AddDbContext<DBContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
@@ -95,6 +96,7 @@ namespace IotAPI
                 .AddNewtonsoftJson(x =>
                 {
                     x.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
+                    x.SerializerSettings.DateTimeZoneHandling = Newtonsoft.Json.DateTimeZoneHandling.Utc;
                 });
 
             var authenticationBuilder = services.AddAuthentication(options =>

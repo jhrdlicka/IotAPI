@@ -58,7 +58,7 @@ namespace ker.Models
 
                 entity.Property(e => e.code)
                     .IsRequired()
-                    .HasMaxLength(50)
+                    .HasMaxLength(255)
                     .IsUnicode(false);
 
                 entity.Property(e => e.devicetypenm)

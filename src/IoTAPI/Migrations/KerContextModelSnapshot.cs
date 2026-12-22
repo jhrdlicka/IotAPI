@@ -268,8 +268,8 @@ namespace IoTAPI.Migrations
 
                     b.Property<string>("code")
                         .IsRequired()
-                        .HasColumnType("varchar(50)")
-                        .HasMaxLength(50)
+                        .HasColumnType("varchar(255)")
+                        .HasMaxLength(255)
                         .IsUnicode(false);
 
                     b.Property<string>("description")

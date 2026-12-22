@@ -1,6 +1,4 @@
 ﻿using iot.Models;
-using iot.Repository;
-using ker.Hubs;
 using ker.Models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
@@ -56,13 +54,13 @@ namespace iot.Services
         private readonly string _parametersPath;
         private readonly string _authUrl;
         private readonly string _parametersUrl;
-        private readonly Iiot_sampleRepository _iot_sampleRepository;
+        private readonly IotSampleService _iotSampleService;
 
         private string _accessToken;
         private DateTime _tokenExpiry = DateTime.MinValue;
         private readonly SemaphoreSlim _lock = new SemaphoreSlim(1, 1);
 
-        public BragerService(HttpClient http, IConfiguration configuration, DBContext context, IHubContext<ServerUpdateHub> hubContext)
+        public BragerService(HttpClient http, IConfiguration configuration, IotSampleService iotSampleService)
         {
             _http = http;
             var section = configuration.GetSection("Brager");
@@ -74,7 +72,7 @@ namespace iot.Services
             _parametersPath = section["ParametersPath"] ?? "/v1/modules/parameters";
             _authUrl = section["AuthUrl"];
             _parametersUrl = section["ParametersUrl"];
-            _iot_sampleRepository = new iot_sampleRepository(context, hubContext);
+            _iotSampleService = iotSampleService;
         }
 
         private async Task EnsureTokenAsync()
@@ -244,7 +242,7 @@ namespace iot.Services
                     value = (decimal)item.Value.Value
                 };
 
-                var result = await _iot_sampleRepository.Postiot_sample_devicecode(deviceCode, sample, true);
+                var result = await _iotSampleService.SaveByDeviceCodeAsync(deviceCode, sample, true);
                 if (result?.Value != null)
                     saved++;
                 else

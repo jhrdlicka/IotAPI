@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using iot.Models;
-using iot.Repository;
-using ker.Hubs;
 using ker.Models;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace iot.Services
@@ -28,13 +25,13 @@ namespace iot.Services
     {
         private readonly TuyaDeviceService _tuya;
         private readonly DBContext _db;
-        private readonly IHubContext<ServerUpdateHub> _hub;
+        private readonly IotSampleService _sampleService;
 
-        public TuyaSamplerService(TuyaDeviceService tuya, DBContext db, IHubContext<ServerUpdateHub> hub)
+        public TuyaSamplerService(TuyaDeviceService tuya, DBContext db, IotSampleService sampleService)
         {
             _tuya = tuya;
             _db = db;
-            _hub = hub;
+            _sampleService = sampleService;
         }
 
         public async Task<TuyaSamplerResult> SaveSamplesAsync()
@@ -43,8 +40,6 @@ namespace iot.Services
             {
                 timestamp = DateTime.UtcNow
             };
-
-            var sampleRepo = new iot_sampleRepository(_db, _hub);
 
             // 1. Find all TUYA master devices
             var masterDevices = await _db.iot_device
@@ -133,7 +128,7 @@ namespace iot.Services
 
                         try
                         {
-                            var saved = await sampleRepo.Postiot_sample_devicecode(def.device.code, sample, true);
+                            var saved = await _sampleService.SaveByDeviceCodeAsync(def.device.code, sample, true);
                             if (saved?.Value != null)
                                 result.saved++;
                             else

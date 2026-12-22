@@ -1,5 +1,6 @@
 ﻿using iot.Models;
 using iot.Repository;
+using iot.Services;
 using ker.Hubs;
 using ker.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -20,15 +21,13 @@ namespace iot.Controllers
     [ApiController]
     public class iot_sampleController : ControllerBase
     {
-        private readonly DBContext _dbContext;
-        private readonly IHubContext<ServerUpdateHub> _hubContext;
-        private Iiot_sampleRepository _iot_sampleRepository;
+        private readonly Iiot_sampleRepository _iot_sampleRepository;
+        private readonly IotSampleService _iotSampleService;
 
-        public iot_sampleController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext)
+        public iot_sampleController(DBContext dbContext, IHubContext<ServerUpdateHub> hubContext, IotSampleService iotSampleService)
         {
-            _dbContext = dbContext;
-            _hubContext = hubContext;
-            _iot_sampleRepository = new iot_sampleRepository(_dbContext, _hubContext);
+            _iot_sampleRepository = new iot_sampleRepository(dbContext, hubContext);
+            _iotSampleService = iotSampleService;
         }
 
         // GET: api/iot_sample
@@ -107,7 +106,54 @@ namespace iot.Controllers
         [HttpPost("devicecode/{pDeviceCode}")]
         public async Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample, bool pCreateIfNotExists = false)
         {
-            return await _iot_sampleRepository.Postiot_sample_devicecode(pDeviceCode, iot_sample, pCreateIfNotExists);
+            return await _iotSampleService.SaveByDeviceCodeAsync(pDeviceCode, iot_sample, pCreateIfNotExists);
+        }
+
+        [HttpPost("batch")]
+        [RequestSizeLimit(256 * 1024)]
+        public async Task<IActionResult> Postiot_sample_batch([FromBody] IotSampleBatchRequest request)
+        {
+            try
+            {
+                var result = await _iotSampleService.SaveBatchAsync(request);
+                return Ok(result);
+            }
+            catch (IotSampleBatchPayloadTooLargeException ex)
+            {
+                return StatusCode(413, new IotSampleBatchResponse
+                {
+                    Status = "error",
+                    Error = new IotSampleBatchError
+                    {
+                        Code = "PAYLOAD_TOO_LARGE",
+                        Message = ex.Message
+                    }
+                });
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new IotSampleBatchResponse
+                {
+                    Status = "error",
+                    Error = new IotSampleBatchError
+                    {
+                        Code = "VALIDATION_ERROR",
+                        Message = ex.Message
+                    }
+                });
+            }
+            catch (Exception)
+            {
+                return StatusCode(500, new IotSampleBatchResponse
+                {
+                    Status = "error",
+                    Error = new IotSampleBatchError
+                    {
+                        Code = "INTERNAL_ERROR",
+                        Message = "An unexpected server error occurred."
+                    }
+                });
+            }
         }
 
 
