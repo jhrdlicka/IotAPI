@@ -128,6 +128,36 @@ namespace iot.Services
         public List<TuyaFunctionItem> Functions { get; set; }
     }
 
+    public class TuyaDeviceSpecificationsResult
+    {
+        [JsonProperty("category")]
+        public string Category { get; set; }
+
+        [JsonProperty("functions")]
+        public List<TuyaFunctionItem> Functions { get; set; }
+
+        [JsonProperty("status")]
+        public List<TuyaStatusItem> Status { get; set; }
+
+        [JsonExtensionData]
+        public IDictionary<string, JToken> Extra { get; set; }
+    }
+
+    public class TuyaDeviceLogsResult
+    {
+        [JsonProperty("has_next")]
+        public bool? HasNext { get; set; }
+
+        [JsonProperty("next_row_key")]
+        public string NextRowKey { get; set; }
+
+        [JsonProperty("logs")]
+        public List<JToken> Logs { get; set; }
+
+        [JsonExtensionData]
+        public IDictionary<string, JToken> Extra { get; set; }
+    }
+
     public class TuyaCommandItem
     {
         [JsonProperty("code")]
@@ -141,6 +171,114 @@ namespace iot.Services
     {
         [JsonProperty("commands")]
         public List<TuyaCommandItem> Commands { get; set; }
+    }
+
+    public class TuyaStatisticsResponse
+    {
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("device_id")]
+        public string DeviceId { get; set; }
+
+        [JsonProperty("code")]
+        public string Code { get; set; }
+
+        [JsonProperty("unit")]
+        public string Unit { get; set; }
+
+        [JsonProperty("data")]
+        public JToken Data { get; set; }
+
+        [JsonProperty("error")]
+        public TuyaStatisticsError Error { get; set; }
+    }
+
+    public class TuyaStatisticsDiagnosticsResponse
+    {
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("device_id")]
+        public string DeviceId { get; set; }
+
+        [JsonProperty("code")]
+        public string Code { get; set; }
+
+        [JsonProperty("diagnostics")]
+        public TuyaStatisticsDiagnostics Diagnostics { get; set; }
+
+        [JsonProperty("error")]
+        public TuyaStatisticsError Error { get; set; }
+    }
+
+    public class TuyaStatisticsError
+    {
+        [JsonProperty("code")]
+        public string Code { get; set; }
+
+        [JsonProperty("message")]
+        public string Message { get; set; }
+
+        [JsonProperty("tuya_code")]
+        public string TuyaCode { get; set; }
+
+        [JsonProperty("tuya_message")]
+        public string TuyaMessage { get; set; }
+    }
+
+    public class TuyaStatisticsDiagnostics
+    {
+        [JsonProperty("device_id")]
+        public string DeviceId { get; set; }
+
+        [JsonProperty("code")]
+        public string Code { get; set; }
+
+        [JsonProperty("checked_at_utc")]
+        public DateTime CheckedAtUtc { get; set; }
+
+        [JsonProperty("device_available")]
+        public bool DeviceAvailable { get; set; }
+
+        [JsonProperty("statistics_api_subscribed")]
+        public bool StatisticsApiSubscribed { get; set; }
+
+        [JsonProperty("dp_code_supported")]
+        public bool DpCodeSupported { get; set; }
+
+        [JsonProperty("statistics_available")]
+        public bool StatisticsAvailable { get; set; }
+
+        [JsonProperty("time_statistics_available")]
+        public bool TimeStatisticsAvailable { get; set; }
+
+        [JsonProperty("failed_tuya_code")]
+        public string FailedTuyaCode { get; set; }
+
+        [JsonProperty("failed_tuya_message")]
+        public string FailedTuyaMessage { get; set; }
+
+        [JsonProperty("findings")]
+        public List<TuyaStatisticsDiagnosticItem> Findings { get; set; }
+    }
+
+    public class TuyaStatisticsDiagnosticItem
+    {
+        [JsonProperty("step")]
+        public string Step { get; set; }
+
+        [JsonProperty("success")]
+        public bool Success { get; set; }
+
+        [JsonProperty("endpoint")]
+        public string Endpoint { get; set; }
+
+        [JsonProperty("tuya_code")]
+        public string TuyaCode { get; set; }
+
+        [JsonProperty("tuya_message")]
+        public string TuyaMessage { get; set; }
     }
 
     public class ApiSuccessResponse<T>

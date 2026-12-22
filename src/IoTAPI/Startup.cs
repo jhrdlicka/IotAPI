@@ -1,20 +1,19 @@
-﻿using System;
-using System.Linq;
+﻿using Google.Cloud.Diagnostics.AspNetCore;
+using iot.Services;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
-using Microsoft.EntityFrameworkCore;
-using ker.Models;
-using Microsoft.AspNetCore.Http;
-using Google.Cloud.Diagnostics.AspNetCore;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Newtonsoft.Json;
-using ker.Hubs;
-using iot.Repository;
-using iot.Services;
+using System;
+using System.Linq;
+using System.Security.Claims;
 
 namespace IotAPI
 {
@@ -85,8 +84,6 @@ namespace IotAPI
             services.AddDbContext<DBContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
 
-            //  services.AddDbContext<KerContext>(opt =>
-            //   opt.UseInMemoryDatabase("Ker"));
 
             //services.AddDefaultIdentity<IdentityUser>(
             //    options => options.SignIn.RequireConfirmedAccount = true)
@@ -109,7 +106,7 @@ namespace IotAPI
                     //If you're using Chrome against localhost, you may have run into a change in Chrome cookie-handling behaviour.
                     //To verify, navigate to chrome://flags/ and change "Cookies without SameSite must be secure" to "Disabled".
 
-                    options.LoginPath = "/account/google-login"; // Must be lowercase
+                    options.LoginPath = "/account/google-login";
                     options.SlidingExpiration = true;
                     options.ExpireTimeSpan = TimeSpan.FromDays(30);
                     options.Events = new Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationEvents
@@ -187,7 +184,6 @@ namespace IotAPI
         }
 
 
-
         // This method gets called by the runtime. Use this method to configure the HTTP request pipeline.
         public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
         {
@@ -195,8 +191,6 @@ namespace IotAPI
             {
                 app.UseDeveloperExceptionPage();
             }
-
-//            app.UseHttpsRedirection();
 
             app.UseRouting();
 
@@ -206,24 +200,10 @@ namespace IotAPI
             app.UseAuthentication();
             app.UseAuthorization();
 
-            /*
-            app.UseCors(builder =>
-            {
-                builder.WithOrigins("http://hrdlicky.eu"
-                                          , "http://www.hrdlicky.eu"
-                                          , "http://localhost:53771"
-                                          , "https://localhost:53771")
-                    .AllowAnyHeader()
-                    .WithMethods("GET", "POST")
-                    .AllowCredentials();
-            });
-            */
-
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapControllers();
                 endpoints.MapHub<ServerUpdateHub>("/serverupdatehub");
-                //                endpoints.MapHub<ServerUpdateHub>("/serverupdatehub").RequireCors(MyAllowSpecificOrigins);
             });
         }
     }

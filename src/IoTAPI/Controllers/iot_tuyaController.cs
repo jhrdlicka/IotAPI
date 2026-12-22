@@ -67,6 +67,156 @@ namespace iot.Controllers
             }
         }
 
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/specifications")]
+        public async Task<IActionResult> GetDeviceSpecifications(string deviceId)
+        {
+            try
+            {
+                var specifications = await _tuya.GetDeviceSpecificationsAsync(deviceId);
+                return Ok(new ApiSuccessResponse<object> { Data = specifications });
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/logs")]
+        public async Task<IActionResult> GetDeviceLogs(string deviceId)
+        {
+            try
+            {
+                var logs = await _tuya.GetDeviceLogsAsync(deviceId);
+                return Ok(new ApiSuccessResponse<object> { Data = logs });
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/types")]
+        public async Task<IActionResult> GetStatisticsTypes(string deviceId, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsTypesAsync(deviceId, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/total")]
+        public async Task<IActionResult> GetStatisticsTotal(string deviceId, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsTotalAsync(deviceId, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/quarters")]
+        public async Task<IActionResult> GetStatisticsQuarters(string deviceId, [FromQuery(Name = "start_time")] string startTime, [FromQuery(Name = "end_time")] string endTime, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsSeriesAsync(deviceId, "quarters", startTime, endTime, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/hours")]
+        public async Task<IActionResult> GetStatisticsHours(string deviceId, [FromQuery(Name = "start_time")] string startTime, [FromQuery(Name = "end_time")] string endTime, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsSeriesAsync(deviceId, "hours", startTime, endTime, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/days")]
+        public async Task<IActionResult> GetStatisticsDays(string deviceId, [FromQuery(Name = "start_time")] string startTime, [FromQuery(Name = "end_time")] string endTime, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsSeriesAsync(deviceId, "days", startTime, endTime, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/weeks")]
+        public async Task<IActionResult> GetStatisticsWeeks(string deviceId, [FromQuery(Name = "start_time")] string startTime, [FromQuery(Name = "end_time")] string endTime, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsSeriesAsync(deviceId, "weeks", startTime, endTime, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/months")]
+        public async Task<IActionResult> GetStatisticsMonths(string deviceId, [FromQuery(Name = "start_time")] string startTime, [FromQuery(Name = "end_time")] string endTime, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsSeriesAsync(deviceId, "months", startTime, endTime, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
+        [AllowAnonymous]
+        [HttpGet("devices/{deviceId}/statistics/diagnostics")]
+        public async Task<IActionResult> GetStatisticsDiagnostics(string deviceId, [FromQuery(Name = "start_time")] string startTime, [FromQuery(Name = "end_time")] string endTime, [FromQuery] string code = "add_ele")
+        {
+            try
+            {
+                var result = await _tuya.GetStatisticsDiagnosticsAsync(deviceId, startTime, endTime, code);
+                return Ok(result);
+            }
+            catch (Exception ex)
+            {
+                return HandleError(ex);
+            }
+        }
+
         [HttpPost("devices/{deviceId}/commands")]
         public async Task<IActionResult> SendCommands(string deviceId, [FromBody] TuyaCommandsRequest request)
         {
