@@ -12,6 +12,7 @@ namespace ker.Controllers
     [ApiController]
     public class TestAuthorizeController : ControllerBase
     {
+        [AllowAnonymous]
         [HttpGet]
         public ActionResult Index()
         {

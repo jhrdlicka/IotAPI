@@ -1,22 +1,17 @@
-﻿using System;
+﻿using IotAPI.Middleware;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ker.Models;
-using Microsoft.AspNetCore.Cors;
-using Microsoft.AspNetCore.Authorization;
-using ker.Hubs;
-using Microsoft.AspNetCore.SignalR;
-using Newtonsoft.Json;
 
 namespace ker.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
     [EnableCors]
     [Route("api/[controller]")]
     [ApiController]
@@ -35,6 +30,7 @@ namespace ker.Controllers
         }
 
         // GET: api/doc_document
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<doc_document>>> Getdoc_document()
         {
@@ -42,6 +38,7 @@ namespace ker.Controllers
         }
 
         // GET: api/doc_document/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet("{id}")]
         public async Task<ActionResult<doc_document>> Getdoc_document(long id)
         {
@@ -56,8 +53,8 @@ namespace ker.Controllers
         }
 
         // PUT: api/doc_document/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
+
         [HttpPut("{id}")]
         public async Task<IActionResult> Putdoc_document(long id, doc_document doc_document)
         {
@@ -92,8 +89,8 @@ namespace ker.Controllers
         }
 
         // POST: api/doc_document
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
+
         [HttpPost]
         public async Task<ActionResult<doc_document>> Postdoc_document(doc_document doc_document)
         {
@@ -108,6 +105,7 @@ namespace ker.Controllers
         }
 
         // DELETE: api/doc_document/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<doc_document>> Deletedoc_document(long id)
         {

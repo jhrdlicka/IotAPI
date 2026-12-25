@@ -1,5 +1,6 @@
 ﻿using iot.Models;
 using iot.Repository;
+using IotAPI.Middleware;
 using ker.Hubs;
 using ker.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -11,9 +12,6 @@ using System.Threading.Tasks;
 
 namespace iot.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
     [EnableCors]
     [Route("api/[controller]")]
     [ApiController]
@@ -31,6 +29,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_device
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<iot_device>>> Getiot_device()
         {
@@ -38,6 +37,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_device/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet("{id}")]
         public async Task<ActionResult<iot_device>> Getiot_device(long id)
         {
@@ -45,8 +45,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_device/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPut("{id}")]
         public async Task<ActionResult<iot_device>> Putiot_device(long id, iot_device iot_device)
         {
@@ -54,8 +53,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_device
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost]
         public async Task<ActionResult<iot_device>> Postiot_device(iot_device iot_device)
         {
@@ -65,6 +63,7 @@ namespace iot.Controllers
 
         // POST: api/iot_device/copy/5/100
         // create a new device, copy attributes from {sourceid} and reconnect it to {masterdeviceid}. It also copies subdevices of {sourceid} and attaches them under the new device
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost("copy/{sourceid}/{masterdeviceid}")]
         public async Task<ActionResult<iot_device>> Copyiot_device(long sourceid, long? masterdeviceid)
         {
@@ -72,15 +71,11 @@ namespace iot.Controllers
         }
 
         // DELETE: api/iot_device/5
+        [UserRole(UserRoles.SystemAdministrator)]   
         [HttpDelete("{id}")]
         public async Task<ActionResult<iot_device>> Deleteiot_device(long id)
         {
             return await _iot_deviceRepository.Deleteiot_device(id);
-        }
-
-        private bool iot_deviceExists(long id)
-        {
-            return _iot_deviceRepository.iot_deviceExists(id);
         }
     }
 }

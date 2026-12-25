@@ -1,6 +1,6 @@
-﻿using ker.Hubs;
+﻿using IotAPI.Middleware;
+using ker.Hubs;
 using ker.Models;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
@@ -12,9 +12,6 @@ using System.Threading.Tasks;
 
 namespace ker.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
     [EnableCors]
     [Route("api/[controller]")]
     [ApiController]
@@ -33,6 +30,7 @@ namespace ker.Controllers
         }
 
         // GET: api/ker_reftab
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ker_reftab>>> Getker_reftab()
         {
@@ -40,6 +38,7 @@ namespace ker.Controllers
         }
 
         // GET: api/ker_reftab/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet("{id}")]
         public async Task<ActionResult<ker_reftab>> Getker_reftab(long id)
         {
@@ -54,8 +53,7 @@ namespace ker.Controllers
         }
 
         // PUT: api/ker_reftab/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Putker_reftab(long id, ker_reftab ker_reftab)
         {
@@ -90,8 +88,7 @@ namespace ker.Controllers
         }
 
         // POST: api/ker_reftab
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost]
         public async Task<ActionResult<ker_reftab>> Postker_reftab(ker_reftab ker_reftab)
         {
@@ -106,6 +103,7 @@ namespace ker.Controllers
         }
 
         // DELETE: api/ker_reftab/5
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<ker_reftab>> Deleteker_reftab(long id)
         {

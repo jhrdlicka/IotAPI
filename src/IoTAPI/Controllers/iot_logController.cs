@@ -1,5 +1,6 @@
 ﻿using iot.Models;
 using iot.Repository;
+using IotAPI.Middleware;
 using ker.Hubs;
 using ker.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -12,9 +13,6 @@ using System.Threading.Tasks;
 
 namespace iot.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
     [EnableCors]
 
     [Route("api/[controller]")]
@@ -34,6 +32,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_log
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<iot_log>>> Getiot_log()
         {
@@ -41,6 +40,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_log/5
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpGet("{id}")]
         public async Task<ActionResult<iot_log>> Getiot_log(long id)
         {
@@ -53,8 +53,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_log/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Putiot_log(long id, iot_log iot_log)
         {
@@ -62,8 +61,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_log
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost]
         public async Task<ActionResult<iot_log>> Postiot_log(iot_log iot_log)
         {
@@ -71,8 +69,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_log/devicecode/DEVICE01
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [AllowAnonymous]
         [HttpPost("devicecode/{pDeviceCode}")]
         public async Task<ActionResult<iot_log>> Postiot_log_devicecode(string pDeviceCode, iot_log iot_log)
         {
@@ -80,6 +77,7 @@ namespace iot.Controllers
         }
 
         // DELETE: api/iot_log/older/2
+        [ApiKeyOrUserRole(UserRoles.SystemAdministrator)]
         [HttpDelete("older/{days}")]
         public async Task<ActionResult<string>> Deleteolderiot_log(int days)
         {
@@ -88,15 +86,11 @@ namespace iot.Controllers
 
 
         // DELETE: api/iot_log/5
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<iot_log>> Deleteiot_log(long id)
         {
             return await _iot_logRepository.Deleteiot_log(id);
-        }
-
-        private bool iot_logExists(long id)
-        {
-            return _iot_logRepository.iot_logExists(id);
         }
     }
 }

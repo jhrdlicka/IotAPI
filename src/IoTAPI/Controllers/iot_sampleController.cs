@@ -1,6 +1,7 @@
 ﻿using iot.Models;
 using iot.Repository;
 using iot.Services;
+using IotAPI.Middleware;
 using ker.Hubs;
 using ker.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,9 +14,6 @@ using System.Threading.Tasks;
 
 namespace iot.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
     [EnableCors]
     [Route("api/[controller]")]
     [ApiController]
@@ -31,6 +29,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_sample
+        [AllowAnonymous]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<iot_sample>>> Getiot_sample()
         {
@@ -38,6 +37,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_sample/5
+        [AllowAnonymous]
         [HttpGet("{id}")]
         public async Task<ActionResult<iot_sample>> Getiot_sample(long id)
         {
@@ -45,6 +45,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_sample/devicecodedate/DEVICE01/2021-01-17/2199-12-31
+        [AllowAnonymous]
         [HttpGet("devicecodedate/{code}/{fromdate}/{todate}")]
         public async Task<ActionResult<IEnumerable<iot_sample>>> Getiot_sample_devicecodedate(String code, String fromdate, String todate)
         {
@@ -52,8 +53,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_sample/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.BasicUser)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Putiot_sample(long id, iot_sample iot_sample)
         {
@@ -61,6 +61,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_sample/calcimportancetodayall
+        [ApiKeyOrUserRole(UserRoles.SystemAdministrator)]
         [HttpPut("Calcimportancetodayall")]
         public async Task<IActionResult> Calcimportancetodayall()
         {
@@ -68,6 +69,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_sample/calcimportanceall/2021-01-17/2199-12-31
+        [ApiKeyOrUserRole(UserRoles.SystemAdministrator)]
         [HttpPut("calcimportanceall/{fromdate}/{todate}")]
         public async Task<IActionResult> Calcimportanceall(String fromdate, String todate)
         {
@@ -75,6 +77,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_sample/calcimportanceoldest/200
+        [ApiKeyOrUserRole(UserRoles.SystemAdministrator)]
         [HttpPut("calcimportanceoldest/{maxtochange}")]
         public async Task<IActionResult> Calcimportanceoldest(int maxtochange)
         {
@@ -83,6 +86,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_sample/calcimportance/DEVICE01/2021-01-17/2199-12-31
+        [ApiKeyOrUserRole(UserRoles.SystemAdministrator)]
         [HttpPut("calcimportance/{code}/{fromdate}/{todate}")]
         public async Task<IActionResult> Calcimportance(String code, String fromdate, String todate)
         {
@@ -91,8 +95,7 @@ namespace iot.Controllers
 
 
         // POST: api/iot_sample
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost]
         public async Task<ActionResult<iot_sample>> Postiot_sample(iot_sample iot_sample)
         {
@@ -101,8 +104,7 @@ namespace iot.Controllers
 
 
         // POST: api/iot_sample/devicecode/DEVICE01
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [AllowAnonymous]   
         [HttpPost("devicecode/{pDeviceCode}")]
         public async Task<ActionResult<iot_sample>> Postiot_sample_devicecode(string pDeviceCode, iot_sample iot_sample, bool pCreateIfNotExists = false)
         {
@@ -110,6 +112,7 @@ namespace iot.Controllers
         }
 
         [HttpPost("batch")]
+        [ApiKey]
         [RequestSizeLimit(256 * 1024)]
         public async Task<IActionResult> Postiot_sample_batch([FromBody] IotSampleBatchRequest request)
         {
@@ -158,6 +161,7 @@ namespace iot.Controllers
 
 
         // DELETE: api/iot_sample/5
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<iot_sample>> Deleteiot_sample(long id)
         {

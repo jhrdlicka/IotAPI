@@ -1,14 +1,10 @@
 ﻿using Microsoft.AspNetCore.SignalR;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Authorization;
+using IotAPI.Middleware;
 using Microsoft.AspNetCore.Cors;
 
 namespace ker.Hubs
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
-    [EnableCors]
     public class ServerUpdateHubMsg {
         public enum TOperation
         { 
@@ -40,9 +36,7 @@ namespace ker.Hubs
 
     }
 
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
+    [UserRole(UserRoles.BasicUser)]
     [EnableCors]
     public class ServerUpdateHub : Hub
     {

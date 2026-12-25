@@ -1,6 +1,8 @@
 ﻿using Google.Cloud.Diagnostics.AspNetCore;
 using iot.Services;
+using IotAPI.Middleware;
 using ker.Hubs;
+using Microsoft.AspNetCore.Authentication;
 using ker.Models;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
@@ -12,8 +14,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Newtonsoft.Json;
 using System;
-using System.Linq;
-using System.Security.Claims;
 
 namespace IotAPI
 {
@@ -67,21 +67,7 @@ namespace IotAPI
             services.AddHttpClient("SolaxHttp");
             services.AddScoped<SolaxService>();
             services.AddScoped<SolaxSamplerService>();
-            services.AddSingleton<TuyaSignatureService>();
-            services.AddSingleton<TuyaTokenService>(sp =>
-                new TuyaTokenService(
-                    sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient("TuyaHttp"),
-                    Configuration,
-                    sp.GetRequiredService<TuyaSignatureService>()));
-            services.AddTransient<TuyaApiClient>(sp =>
-                new TuyaApiClient(
-                    sp.GetRequiredService<System.Net.Http.IHttpClientFactory>().CreateClient("TuyaHttp"),
-                    sp.GetRequiredService<TuyaSignatureService>(),
-                    sp.GetRequiredService<TuyaTokenService>()));
-            services.AddScoped<TuyaDeviceService>();
-            services.AddScoped<TuyaSamplerService>();
             services.AddScoped<IotSampleService>();
-
             services.AddDbContext<DBContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
 
@@ -146,43 +132,8 @@ namespace IotAPI
                 options.MinimumSameSitePolicy = SameSiteMode.None;
             });
 
-            services.AddAuthorization(options =>
-            {
-                options.AddPolicy("AllowedUsersOnly", policy =>
-                {
-                    policy.RequireAssertion(context =>
-                    {
-                        //Here you can get many resouces from context, i get a claim here for example
-                        var name = context.User.Claims.FirstOrDefault(x => x.Type == ClaimTypes.Name)?.Value;
-
-                        //write your logic to check user name .
-                        var email = context.User.Claims.FirstOrDefault(x => x.Type == ClaimTypes.Email)?.Value;
-
-                        if (email == "hrdlicka.jan@gmail.com")
-                            return true;
-                        if (email == "bhrdlickova@gmail.com")
-                            return true;
-
-                        return false;
-                    });
-                });
-
-                options.AddPolicy("PCMUsersOnly", policy =>
-                {
-                    policy.RequireAssertion(context =>
-                    {
-                        //write your logic to check user name .
-                        var email = context.User.Claims.FirstOrDefault(x => x.Type == ClaimTypes.Email)?.Value;
-
-                        if (email == "hrdlicka.jan@gmail.com")
-                            return true;
-                        if (email == "mgr.barborahrdlickova@gmail.com")
-                            return true;
-
-                        return false;
-                    });
-                }); 
-            });
+            services.AddScoped<IClaimsTransformation, UserRoleClaimsTransformation>();
+            services.AddAuthorization();
         }
 
 

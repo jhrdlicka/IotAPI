@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using iot.Services;
+using IotAPI.Middleware;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
@@ -10,7 +11,6 @@ using Newtonsoft.Json.Linq;
 namespace iot.Controllers
 {
     [EnableCors]
-    [Authorize]
     [Route("api/solax")]
     [ApiController]
     public class solaxController : ControllerBase
@@ -28,7 +28,7 @@ namespace iot.Controllers
             _sampler = sampler;
         }
 
-        [AllowAnonymous]
+        [ApiKey]
         [HttpGet("plants")]
         public async Task<IActionResult> GetPlants([FromQuery] int? businessType, [FromQuery] long? plantId, [FromQuery] string plantName, [FromQuery] int? pageNo)
         {
@@ -43,7 +43,7 @@ namespace iot.Controllers
             }
         }
 
-        [AllowAnonymous]
+        [ApiKey]
         [HttpGet("devices")]
         public async Task<IActionResult> GetDevices([FromQuery] int? businessType, [FromQuery] int? deviceType, [FromQuery] long? plantId, [FromQuery] string deviceSn, [FromQuery] int? pageNo)
         {
@@ -58,7 +58,7 @@ namespace iot.Controllers
             }
         }
 
-        [AllowAnonymous]
+        [ApiKey]
         [HttpGet("plants/realtime")]
         public async Task<IActionResult> GetPlantRealtime([FromQuery] long? plantId, [FromQuery] int? businessType)
         {
@@ -73,7 +73,7 @@ namespace iot.Controllers
             }
         }
 
-        [AllowAnonymous]
+        [ApiKey]
         [HttpGet("plants/statistics")]
         public async Task<IActionResult> GetPlantStatistics([FromQuery] long? plantId, [FromQuery] int? businessType, [FromQuery] int dateType, [FromQuery] string date)
         {
@@ -88,7 +88,7 @@ namespace iot.Controllers
             }
         }
 
-        [AllowAnonymous]
+        [ApiKey]
         [HttpGet("devices/realtime")]
         public async Task<IActionResult> GetDeviceRealtime([FromQuery] string snList, [FromQuery] int? deviceType, [FromQuery] int? businessType, [FromQuery] int? requestSnType)
         {
@@ -103,7 +103,7 @@ namespace iot.Controllers
             }
         }
 
-        [AllowAnonymous]
+        [ApiKey]
         [HttpGet("devices/history")]
         public async Task<IActionResult> GetDeviceHistory(
             [FromQuery] string snList,
@@ -125,7 +125,7 @@ namespace iot.Controllers
             }
         }
 
-        [AllowAnonymous]
+        [ApiKey]
         [HttpPost("status-to-samples")]
         public async Task<IActionResult> SaveStatusToSamples()
         {

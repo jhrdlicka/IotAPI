@@ -1,4 +1,5 @@
 ﻿using iot.Models;
+using IotAPI.Middleware;
 using ker.Hubs;
 using ker.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,9 +14,6 @@ using System.Threading.Tasks;
 
 namespace iot.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
     [EnableCors]
     [Route("api/[controller]")]
     [ApiController]
@@ -33,6 +31,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_weatherforecast
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<iot_weatherforecast>>> Getiot_weatherforecast()
         {
@@ -40,6 +39,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_weatherforecast/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet("{id}")]
         public async Task<ActionResult<iot_weatherforecast>> Getiot_weatherforecast(long id)
         {
@@ -54,8 +54,7 @@ namespace iot.Controllers
         }
 
         // PUT: api/iot_weatherforecast/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Putiot_weatherforecast(long id, iot_weatherforecast iot_weatherforecast)
         {
@@ -90,8 +89,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_weatherforecast
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost]
         public async Task<ActionResult<iot_weatherforecast>> Postiot_weatherforecast(iot_weatherforecast iot_weatherforecast)
         {
@@ -106,6 +104,7 @@ namespace iot.Controllers
         }
 
         // DELETE: api/iot_weatherforecast/5
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<iot_weatherforecast>> Deleteiot_weatherforecast(long id)
         {

@@ -1,5 +1,6 @@
 ﻿using iot.Models;
 using iot.Repository;
+using IotAPI.Middleware;
 using ker.Hubs;
 using ker.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -12,9 +13,6 @@ using System.Threading.Tasks;
 
 namespace iot.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
     [EnableCors]
     [Route("api/[controller]")]
     [ApiController]
@@ -32,6 +30,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_task
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<iot_task>>> Getiot_task()
         {
@@ -39,6 +38,7 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_task/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet("{id}")]
         public async Task<ActionResult<iot_task>> Getiot_task(long id)
         {
@@ -46,43 +46,47 @@ namespace iot.Controllers
         }
 
         // GET: api/iot_task/devicecode/DEVICE01
+        [AllowAnonymous]
         [HttpGet("devicecode/{code}")]
         public async Task<ActionResult<IEnumerable<iot_task>>> Getiot_task_devicecode(String code)
         {
             return await _iot_taskRepository.Getiot_task_devicecode(code);
         }
 
-
         // PUT: api/iot_task/5
+        [UserRole(UserRoles.BasicUser)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Putiot_task(long id, iot_task iot_task)
         {
             return await _iot_taskRepository.Putiot_task(id, iot_task);
         }
 
-
         // PUT: api/iot_task/completed/5
+        [AllowAnonymous]
         [HttpPut("completed/{id}")]
-        public async Task<IActionResult> Putiot_task_completed(long id, iot_task iot_task)
+        public async Task<IActionResult> Putiot_task_completed(long id)
         {
-            return await _iot_taskRepository.Putiot_task_completed(id, iot_task);
+            return await _iot_taskRepository.Putiot_task_completed(id);
         }
 
         // PUT: api/iot_task/accepted/5
+        [AllowAnonymous]
         [HttpPut("accepted/{id}")]
-        public async Task<IActionResult> Putiot_task_accepted(long id, iot_task iot_task)
+        public async Task<IActionResult> Putiot_task_accepted(long id)
         {
-            return await _iot_taskRepository.Putiot_task_accepted(id, iot_task);
+            return await _iot_taskRepository.Putiot_task_accepted(id);
         }
 
         // PUT: api/iot_task/failed/5
+        [AllowAnonymous]
         [HttpPut("failed/{id}")]
-        public async Task<IActionResult> Putiot_task_failed(long id, iot_task iot_task)
+        public async Task<IActionResult> Putiot_task_failed(long id)
         {
-            return await _iot_taskRepository.Putiot_task_failed(id, iot_task);
+            return await _iot_taskRepository.Putiot_task_failed(id);
         }
 
         // POST: api/iot_task
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost]
         public async Task<ActionResult<iot_task>> Postiot_task(iot_task iot_task)
         {
@@ -90,6 +94,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_task/switchon/DEVICE01
+        [UserRole(UserRoles.BasicUser)]
         [HttpPost("switchon/{code}")]
         public async Task<ActionResult<iot_task>> Postiot_task_switchon(String code)
         {
@@ -97,6 +102,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_task/switchoff/DEVICE01
+        [UserRole(UserRoles.BasicUser)]
         [HttpPost("switchoff/{code}")]
         public async Task<ActionResult<iot_task>> Postiot_task_switchoff(String code)
         {
@@ -104,6 +110,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_task/ping/DEVICE01
+        [UserRole(UserRoles.BasicUser)]
         [HttpPost("ping/{code}")]
         public async Task<ActionResult<iot_task>> Postiot_task_ping(String code)
         {
@@ -111,6 +118,7 @@ namespace iot.Controllers
         }
 
         // POST: api/iot_task/upgradefirmware/DEVICE01
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost("upgradefirmware/{code}")]
         public async Task<ActionResult<iot_task>> Postiot_task_upgradefirmware(String code)
         {
@@ -118,6 +126,7 @@ namespace iot.Controllers
         }
 
         // DELETE: api/iot_task/5
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<iot_task>> Deleteiot_task(long id)
         {

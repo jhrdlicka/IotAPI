@@ -41,13 +41,44 @@ namespace iot.Repository
 
         public async Task<ActionResult<IEnumerable<iot_task>>> Getiot_task_devicecode(String code)
         {
-            var getstatuses = new string[] { "SCHEDULED", "ACCEPTED" };
-            var tasks = _dbContext.iot_task
-                    .Where(d => d.device.code == code)
-                    .Where(d => !d.completed.HasValue)
-                    .Where(d => getstatuses.Any(s => d.taskstatusnm == s));
+            if (string.IsNullOrWhiteSpace(code))
+                return new List<iot_task>();
 
-            return await tasks.ToListAsync();
+            var devices = await _dbContext.iot_device
+                .Select(d => new { d.id, d.code, d.masterdeviceid })
+                .ToListAsync();
+
+            var deviceIds = new HashSet<long>(devices
+                .Where(d => d.code == code)
+                .Select(d => d.id));
+
+            if (deviceIds.Count == 0)
+                return new List<iot_task>();
+
+            var changed = true;
+            while (changed)
+            {
+                changed = false;
+                foreach (var device in devices)
+                {
+                    if (device.masterdeviceid.HasValue
+                        && deviceIds.Contains(device.masterdeviceid.Value)
+                        && deviceIds.Add(device.id))
+                    {
+                        changed = true;
+                    }
+                }
+            }
+
+            var activeStatuses = new[] { "SCHEDULED", "ACCEPTED" };
+            var tasks = await _dbContext.iot_task
+                .Where(t => deviceIds.Contains(t.deviceid))
+                .Where(t => !t.completed.HasValue)
+                .Where(t => activeStatuses.Contains(t.taskstatusnm))
+                .Include(t => t.device)
+                .ToListAsync();
+
+            return tasks;
         }
 
         public async Task<IActionResult> Putiot_task(long id, iot_task iot_task)
@@ -82,36 +113,43 @@ namespace iot.Repository
             var lJson = JsonConvert.SerializeObject(lMsg);
             await _hubContext.Clients.All.SendAsync(lMsg.entity, lJson);
 
-            //return NoContent();
-            return null;
+            return new NoContentResult();
         }
 
-        public Task<IActionResult> Putiot_task_completed(long id, iot_task iot_task)
+        public async Task<IActionResult> Putiot_task_completed(long id)
         {
-            iot_task = _dbContext.iot_task.Where(d => d.id == id).FirstOrDefault();
-            iot_task.completed = DateTime.UtcNow;
-            iot_task.taskstatusnm = "COMPLETED";
+            var task = await _dbContext.iot_task.FindAsync(id);
+            if (task == null)
+                throw new InvalidOperationException("Record (" + _entity + ") not found");
 
-            return Putiot_task(id, iot_task);
+            task.completed = DateTime.UtcNow;
+            task.taskstatusnm = "COMPLETED";
+
+            return await Putiot_task(id, task);
         }
 
-        public Task<IActionResult> Putiot_task_accepted(long id, iot_task iot_task)
+        public async Task<IActionResult> Putiot_task_accepted(long id)
         {
-            iot_task = _dbContext.iot_task.Where(d => d.id == id).FirstOrDefault();
-            iot_task.accepted = DateTime.UtcNow;
-            iot_task.taskstatusnm = "ACCEPTED";
+            var task = await _dbContext.iot_task.FindAsync(id);
+            if (task == null)
+                throw new InvalidOperationException("Record (" + _entity + ") not found");
 
-            return Putiot_task(id, iot_task);
+            task.accepted = DateTime.UtcNow;
+            task.taskstatusnm = "ACCEPTED";
+
+            return await Putiot_task(id, task);
         }
 
-        public Task<IActionResult> Putiot_task_failed(long id, iot_task iot_task)
+        public async Task<IActionResult> Putiot_task_failed(long id)
         {
+            var task = await _dbContext.iot_task.FindAsync(id);
+            if (task == null)
+                throw new InvalidOperationException("Record (" + _entity + ") not found");
 
-            iot_task = _dbContext.iot_task.Where(d => d.id == id).FirstOrDefault();
-            iot_task.completed = DateTime.UtcNow;
-            iot_task.taskstatusnm = "FAILED";
+            task.completed = DateTime.UtcNow;
+            task.taskstatusnm = "FAILED";
 
-            return Putiot_task(id, iot_task);
+            return await Putiot_task(id, task);
         }
 
         public async Task<ActionResult<iot_task>> Postiot_task(iot_task iot_task)

@@ -1,9 +1,10 @@
-﻿using System;
-using System.Threading.Tasks;
-using iot.Services;
+﻿using iot.Services;
+using IotAPI.Middleware;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
+using System;
+using System.Threading.Tasks;
 
 namespace iot.Controllers
 {
@@ -14,7 +15,6 @@ namespace iot.Controllers
     }
 
     [EnableCors]
-    [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class iot_bragerController : ControllerBase
@@ -27,7 +27,7 @@ namespace iot.Controllers
         }
 
         // GET api/iot_brager/status
-        [AllowAnonymous]
+        [ApiKey]
         [HttpGet("status")]
         public async Task<IActionResult> Status()
         {
@@ -43,7 +43,7 @@ namespace iot.Controllers
         }
 
         // POST api/iot_brager/status-to-samples
-        [AllowAnonymous]
+        [ApiKey]
         [HttpPost("status-to-samples")]
         public async Task<IActionResult> SaveStatusAsSamples()
         {
@@ -59,6 +59,7 @@ namespace iot.Controllers
         }
 
         // POST api/iot_brager/dhw-operating-mode
+        [ApiKey]
         [HttpPost("dhw-operating-mode")]
         public async Task<IActionResult> SetDhwOperatingMode([FromBody] SetDhwOperatingModeRequest request)
         {

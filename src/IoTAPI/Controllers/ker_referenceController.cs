@@ -1,22 +1,18 @@
-﻿using System;
+﻿using IotAPI.Middleware;
+using ker.Hubs;
+using ker.Models;
+using Microsoft.AspNetCore.Cors;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ker.Models;
-using Microsoft.AspNetCore.Cors;
-using Microsoft.AspNetCore.Authorization;
-using ker.Hubs;
-using Microsoft.AspNetCore.SignalR;
-using Newtonsoft.Json;
 
 namespace ker.Controllers
 {
-    [AllowAnonymous]
-    //    [Authorize(Policy = "PCMUsersOnly")]
-    [Authorize]
+
     [EnableCors]
     [Route("api/[controller]")]
     [ApiController]
@@ -34,6 +30,7 @@ namespace ker.Controllers
         }
 
         // GET: api/ker_reference
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<ker_reference>>> Getker_reference()
         {
@@ -41,6 +38,7 @@ namespace ker.Controllers
         }
 
         // GET: api/ker_reference/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet("{id}")]
         public async Task<ActionResult<ker_reference>> Getker_reference(long id)
         {
@@ -55,6 +53,7 @@ namespace ker.Controllers
         }
 
         // GET: api/ker_reference/reftabnm/5
+        [ApiKeyOrUserRole(UserRoles.BasicUser)]
         [HttpGet("reftabnm/{reftabnm}")]
         public async Task<ActionResult<IEnumerable<ker_reference>>> Getker_reference_reftabnm(string reftabnm)
         {
@@ -65,8 +64,7 @@ namespace ker.Controllers
 
 
         // PUT: api/ker_reference/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Putker_reference(long id, ker_reference ker_reference)
         {
@@ -101,8 +99,7 @@ namespace ker.Controllers
         }
 
         // POST: api/ker_reference
-        // To protect from overposting attacks, enable the specific properties you want to bind to, for
-        // more details, see https://go.microsoft.com/fwlink/?linkid=2123754.
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpPost]
         public async Task<ActionResult<ker_reference>> Postker_reference(ker_reference ker_reference)
         {
@@ -117,6 +114,7 @@ namespace ker.Controllers
         }
 
         // DELETE: api/ker_reference/5
+        [UserRole(UserRoles.SystemAdministrator)]
         [HttpDelete("{id}")]
         public async Task<ActionResult<ker_reference>> Deleteker_reference(long id)
         {
