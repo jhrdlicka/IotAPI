@@ -152,6 +152,13 @@ namespace iot.Repository
             return await Putiot_task(id, task);
         }
 
+        public Task<bool> Getiot_task_active(long workflowId, long deviceId, string command)
+            => _dbContext.iot_task.AnyAsync(x => x.workflowid == workflowId
+                && x.deviceid == deviceId
+                && x.command == command
+                && !x.completed.HasValue
+                && (x.taskstatusnm == "SCHEDULED" || x.taskstatusnm == "ACCEPTED"));
+
         public async Task<ActionResult<iot_task>> Postiot_task(iot_task iot_task)
         {
             if (!iot_task.scheduled.HasValue)

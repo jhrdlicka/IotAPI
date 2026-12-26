@@ -3,15 +3,17 @@ using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using ker.Models;
 
 namespace IoTAPI.Migrations
 {
     [DbContext(typeof(DBContext))]
-    partial class DBContextModelSnapshot : ModelSnapshot
+    [Migration("20261225212450_AddWorkflowModule")]
+    partial class AddWorkflowModule
     {
-        protected override void BuildModel(ModelBuilder modelBuilder)
+        protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
@@ -216,26 +218,7 @@ namespace IoTAPI.Migrations
                     b.ToTable("AspNetUserTokens");
                 });
 
-            modelBuilder.Entity("ker.Models.doc_document", b =>
-                {
-                    b.Property<long>("id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasAnnotation("SqlServer:ValueGenerationStrategy", SqlServerValueGenerationStrategy.IdentityColumn);
-
-                    b.Property<byte[]>("content")
-                        .HasColumnType("varbinary(max)");
-
-                    b.Property<string>("url")
-                        .HasColumnType("varchar(max)")
-                        .IsUnicode(false);
-
-                    b.HasKey("id");
-
-                    b.ToTable("doc_document");
-                });
-
-            modelBuilder.Entity("ker.Models.iot_calendarday", b =>
+            modelBuilder.Entity("iot.Models.iot_calendarday", b =>
                 {
                     b.Property<long>("id")
                         .ValueGeneratedOnAdd()
@@ -259,7 +242,7 @@ namespace IoTAPI.Migrations
                     b.ToTable("iot_calendarday");
                 });
 
-            modelBuilder.Entity("ker.Models.iot_device", b =>
+            modelBuilder.Entity("iot.Models.iot_device", b =>
                 {
                     b.Property<long>("id")
                         .ValueGeneratedOnAdd()
@@ -311,7 +294,7 @@ namespace IoTAPI.Migrations
                     b.ToTable("iot_device");
                 });
 
-            modelBuilder.Entity("ker.Models.iot_log", b =>
+            modelBuilder.Entity("iot.Models.iot_log", b =>
                 {
                     b.Property<long>("id")
                         .ValueGeneratedOnAdd()
@@ -341,7 +324,7 @@ namespace IoTAPI.Migrations
                     b.ToTable("iot_log");
                 });
 
-            modelBuilder.Entity("ker.Models.iot_sample", b =>
+            modelBuilder.Entity("iot.Models.iot_sample", b =>
                 {
                     b.Property<long>("id")
                         .ValueGeneratedOnAdd()
@@ -371,10 +354,13 @@ namespace IoTAPI.Migrations
                     b.HasIndex("deviceid")
                         .HasName("IX_Relationship2");
 
+                    b.HasIndex("deviceid", "timestamp")
+                        .HasName("IX_iot_sample_device_timestamp");
+
                     b.ToTable("iot_sample");
                 });
 
-            modelBuilder.Entity("ker.Models.iot_task", b =>
+            modelBuilder.Entity("iot.Models.iot_task", b =>
                 {
                     b.Property<long>("id")
                         .ValueGeneratedOnAdd()
@@ -386,7 +372,7 @@ namespace IoTAPI.Migrations
 
                     b.Property<string>("command")
                         .IsRequired()
-                        .HasColumnType("varchar(max)")
+                        .HasColumnType("varchar(900)")
                         .IsUnicode(false);
 
                     b.Property<DateTime?>("completed")
@@ -404,15 +390,26 @@ namespace IoTAPI.Migrations
                         .HasMaxLength(50)
                         .IsUnicode(false);
 
+                    b.Property<long?>("workflowid")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("workflowrunid")
+                        .HasColumnType("bigint");
+
                     b.HasKey("id");
 
                     b.HasIndex("deviceid")
                         .HasName("IX_Relationship1");
 
+                    b.HasIndex("workflowrunid");
+
+                    b.HasIndex("workflowid", "deviceid", "taskstatusnm")
+                        .HasName("IX_iot_task_workflow_dedup");
+
                     b.ToTable("iot_task");
                 });
 
-            modelBuilder.Entity("ker.Models.iot_weatherforecast", b =>
+            modelBuilder.Entity("iot.Models.iot_weatherforecast", b =>
                 {
                     b.Property<long>("id")
                         .ValueGeneratedOnAdd()
@@ -479,6 +476,159 @@ namespace IoTAPI.Migrations
                         .HasName("IX_Relationship5");
 
                     b.ToTable("iot_weatherforecast");
+                });
+
+            modelBuilder.Entity("iot.Models.iot_workflow", b =>
+                {
+                    b.Property<long>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasAnnotation("SqlServer:ValueGenerationStrategy", SqlServerValueGenerationStrategy.IdentityColumn);
+
+                    b.Property<DateTime>("created_at")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("definitionjson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("enabled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("intervalseconds")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("locked_until")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(200);
+
+                    b.Property<DateTime>("next_run_at")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("timezone")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("nvarchar(100)")
+                        .HasMaxLength(100)
+                        .HasDefaultValue("UTC");
+
+                    b.Property<DateTime>("updated_at")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("enabled", "next_run_at")
+                        .HasName("IX_iot_workflow_due");
+
+                    b.ToTable("iot_workflow");
+                });
+
+            modelBuilder.Entity("iot.Models.iot_workflow_run", b =>
+                {
+                    b.Property<long>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasAnnotation("SqlServer:ValueGenerationStrategy", SqlServerValueGenerationStrategy.IdentityColumn);
+
+                    b.Property<bool?>("condition_result")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("created_task_id")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("error_message")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("finished_at")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("snapshot_json")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("started_at")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("status")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)")
+                        .HasMaxLength(20)
+                        .IsUnicode(false);
+
+                    b.Property<long>("workflowid")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("id");
+
+                    b.HasIndex("created_task_id");
+
+                    b.HasIndex("workflowid", "started_at")
+                        .HasName("IX_iot_workflow_run_workflow_started");
+
+                    b.ToTable("iot_workflow_run");
+                });
+
+            modelBuilder.Entity("iot.Models.iot_workflow_state", b =>
+                {
+                    b.Property<long>("workflowid")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("node_key")
+                        .HasColumnType("nvarchar(200)")
+                        .HasMaxLength(200);
+
+                    b.Property<DateTime?>("condition_since")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("last_action_at")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("last_result")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("last_sample_at")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("last_sample_id")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("last_sample_value")
+                        .HasColumnType("numeric(18, 6)");
+
+                    b.Property<string>("state_json")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("updated_at")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("workflowid", "node_key");
+
+                    b.ToTable("iot_workflow_state");
+                });
+
+            modelBuilder.Entity("ker.Models.doc_document", b =>
+                {
+                    b.Property<long>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasAnnotation("SqlServer:ValueGenerationStrategy", SqlServerValueGenerationStrategy.IdentityColumn);
+
+                    b.Property<byte[]>("content")
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("url")
+                        .HasColumnType("varchar(max)")
+                        .IsUnicode(false);
+
+                    b.HasKey("id");
+
+                    b.ToTable("doc_document");
                 });
 
             modelBuilder.Entity("ker.Models.ker_reference", b =>
@@ -596,64 +746,93 @@ namespace IoTAPI.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("ker.Models.iot_device", b =>
+            modelBuilder.Entity("iot.Models.iot_device", b =>
                 {
-                    b.HasOne("ker.Models.iot_device", "masterdevice")
+                    b.HasOne("iot.Models.iot_device", "masterdevice")
                         .WithMany("iot_subdevice")
                         .HasForeignKey("masterdeviceid")
                         .HasConstraintName("iot_masterdevice_fk");
                 });
 
-            modelBuilder.Entity("ker.Models.iot_log", b =>
+            modelBuilder.Entity("iot.Models.iot_log", b =>
                 {
-                    b.HasOne("ker.Models.iot_calendarday", "calendarday")
+                    b.HasOne("iot.Models.iot_calendarday", "calendarday")
                         .WithMany("iot_log")
                         .HasForeignKey("calendardayid")
                         .HasConstraintName("iot_logcalendarday_fk")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("ker.Models.iot_device", "device")
+                    b.HasOne("iot.Models.iot_device", "device")
                         .WithMany("iot_log")
                         .HasForeignKey("deviceid")
                         .HasConstraintName("iot_devicelog_fk")
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
-            modelBuilder.Entity("ker.Models.iot_sample", b =>
+            modelBuilder.Entity("iot.Models.iot_sample", b =>
                 {
-                    b.HasOne("ker.Models.iot_calendarday", "calendarday")
+                    b.HasOne("iot.Models.iot_calendarday", "calendarday")
                         .WithMany("iot_sample")
                         .HasForeignKey("calendardayid")
                         .HasConstraintName("iot_samplecalendarday_fk")
                         .OnDelete(DeleteBehavior.SetNull);
 
-                    b.HasOne("ker.Models.iot_device", "device")
+                    b.HasOne("iot.Models.iot_device", "device")
                         .WithMany("iot_sample")
                         .HasForeignKey("deviceid")
                         .HasConstraintName("iot_devicesample_fk")
                         .OnDelete(DeleteBehavior.Cascade);
                 });
 
-            modelBuilder.Entity("ker.Models.iot_task", b =>
+            modelBuilder.Entity("iot.Models.iot_task", b =>
                 {
-                    b.HasOne("ker.Models.iot_device", "device")
+                    b.HasOne("iot.Models.iot_device", "device")
                         .WithMany("iot_task")
                         .HasForeignKey("deviceid")
                         .HasConstraintName("iot_devicetask_fk")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
 
-            modelBuilder.Entity("ker.Models.iot_weatherforecast", b =>
+                    b.HasOne("iot.Models.iot_workflow", "workflow")
+                        .WithMany()
+                        .HasForeignKey("workflowid")
+                        .HasConstraintName("iot_taskworkflow_fk")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    });
+
+            modelBuilder.Entity("iot.Models.iot_weatherforecast", b =>
                 {
-                    b.HasOne("ker.Models.iot_calendarday", "calendarday")
+                    b.HasOne("iot.Models.iot_calendarday", "calendarday")
                         .WithMany("iot_weatherforecast")
                         .HasForeignKey("calendardayid")
                         .HasConstraintName("iot_calendardayweatherforecast_fk")
                         .OnDelete(DeleteBehavior.SetNull);
                 });
+
+            modelBuilder.Entity("iot.Models.iot_workflow_run", b =>
+                {
+                    b.HasOne("iot.Models.iot_task", "created_task")
+                        .WithMany()
+                        .HasForeignKey("created_task_id")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("iot.Models.iot_workflow", "workflow")
+                        .WithMany("runs")
+                        .HasForeignKey("workflowid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("iot.Models.iot_workflow_state", b =>
+                {
+                    b.HasOne("iot.Models.iot_workflow", "workflow")
+                        .WithMany("states")
+                        .HasForeignKey("workflowid")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }
 }
-

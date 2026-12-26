@@ -51,6 +51,25 @@ namespace iot.Repository
             return await samples.ToListAsync();
         }
 
+        public Task<iot_sample> Getiot_sample_latest(long deviceId)
+            => _dbContext.iot_sample.AsNoTracking()
+                .Where(x => x.deviceid == deviceId)
+                .OrderByDescending(x => x.timestamp)
+                .FirstOrDefaultAsync();
+
+        public Task<List<iot_sample>> Getiot_sample_latest(long deviceId, int take)
+            => _dbContext.iot_sample.AsNoTracking()
+                .Where(x => x.deviceid == deviceId && x.value.HasValue)
+                .OrderByDescending(x => x.timestamp)
+                .Take(take)
+                .ToListAsync();
+
+        public Task<List<decimal>> Getiot_sample_values(long deviceId, DateTime since, DateTime until)
+            => _dbContext.iot_sample.AsNoTracking()
+                .Where(x => x.deviceid == deviceId && x.value.HasValue && x.timestamp >= since && x.timestamp <= until)
+                .Select(x => x.value.Value)
+                .ToListAsync();
+
         public async Task<IActionResult> Putiot_sample(long id, iot_sample iot_sample)
         {
             if (id != iot_sample.id)

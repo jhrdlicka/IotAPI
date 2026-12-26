@@ -1,5 +1,7 @@
 ﻿using Google.Cloud.Diagnostics.AspNetCore;
+using iot.Repository;
 using iot.Services;
+using iot.Services.Workflow;
 using IotAPI.Middleware;
 using ker.Hubs;
 using Microsoft.AspNetCore.Authentication;
@@ -68,6 +70,14 @@ namespace IotAPI
             services.AddScoped<SolaxService>();
             services.AddScoped<SolaxSamplerService>();
             services.AddScoped<IotSampleService>();
+            services.AddScoped<Iiot_deviceRepository, iot_deviceRepository>();
+            services.AddScoped<Iiot_sampleRepository, iot_sampleRepository>();
+            services.AddScoped<Iiot_taskRepository, iot_taskRepository>();
+            services.AddScoped<Iiot_workflowRepository, iot_workflowRepository>();
+            services.AddScoped<Iiot_workflowRunRepository, iot_workflowRunRepository>();
+            services.AddScoped<Iiot_workflowStateRepository, iot_workflowStateRepository>();
+            services.AddScoped<WorkflowService>();
+            services.AddHostedService<WorkflowWorker>();
             services.AddDbContext<DBContext>(options =>
              options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
 

@@ -108,6 +108,12 @@ namespace ker.Models
                 entity.HasIndex(e => e.deviceid)
                     .HasName("IX_Relationship1");
 
+                entity.HasIndex(e => e.workflowrunid)
+                    .HasName("IX_iot_task_workflowrunid");
+
+                entity.HasIndex(e => new { e.workflowid, e.deviceid, e.taskstatusnm })
+                    .HasName("IX_iot_task_workflow_dedup");
+
                 entity.Property(e => e.command)
                     .IsRequired()
                     .IsUnicode(false);
@@ -121,7 +127,52 @@ namespace ker.Models
                     .WithMany(p => p.iot_task)
                     .HasForeignKey(d => d.deviceid)
                     .HasConstraintName("iot_devicetask_fk");
+
+                entity.HasOne(d => d.workflow)
+                    .WithMany()
+                    .HasForeignKey(d => d.workflowid)
+                    .OnDelete(DeleteBehavior.SetNull)
+                    .HasConstraintName("iot_taskworkflow_fk");
             });
+
+            modelBuilder.Entity<iot_workflow>(entity =>
+            {
+                entity.HasKey(e => e.id);
+                entity.Property(e => e.name).IsRequired().HasMaxLength(200);
+                entity.Property(e => e.definitionjson).IsRequired();
+                entity.Property(e => e.timezone).IsRequired().HasMaxLength(100).HasDefaultValue("UTC");
+                entity.HasIndex(e => new { e.enabled, e.next_run_at }).HasName("IX_iot_workflow_due");
+            });
+
+            modelBuilder.Entity<iot_workflow_state>(entity =>
+            {
+                entity.HasKey(e => new { e.workflowid, e.node_key });
+                entity.Property(e => e.node_key).HasMaxLength(200);
+                entity.Property(e => e.last_sample_value).HasColumnType("numeric(18, 6)");
+                entity.HasOne(d => d.workflow)
+                    .WithMany(p => p.states)
+                    .HasForeignKey(d => d.workflowid)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<iot_workflow_run>(entity =>
+            {
+                entity.HasKey(e => e.id);
+                entity.Property(e => e.status).IsRequired().HasMaxLength(20).IsUnicode(false);
+                entity.HasIndex(e => new { e.workflowid, e.started_at }).HasName("IX_iot_workflow_run_workflow_started");
+                entity.HasOne(d => d.workflow)
+                    .WithMany(p => p.runs)
+                    .HasForeignKey(d => d.workflowid)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(d => d.created_task)
+                    .WithMany()
+                    .HasForeignKey(d => d.created_task_id)
+                    .OnDelete(DeleteBehavior.NoAction);
+            });
+
+            modelBuilder.Entity<iot_sample>()
+                .HasIndex(e => new { e.deviceid, e.timestamp })
+                .HasName("IX_iot_sample_device_timestamp");
 
             modelBuilder.Entity<iot_weatherforecast>(entity =>
             {
@@ -183,6 +234,9 @@ namespace ker.Models
         public virtual DbSet<iot_task> iot_task { get; set; }
         public virtual DbSet<iot_weatherforecast> iot_weatherforecast { get; set; }
         public virtual DbSet<iot_log> iot_log { get; set; }
+        public virtual DbSet<iot_workflow> iot_workflow { get; set; }
+        public virtual DbSet<iot_workflow_state> iot_workflow_state { get; set; }
+        public virtual DbSet<iot_workflow_run> iot_workflow_run { get; set; }
     }
 }
 
